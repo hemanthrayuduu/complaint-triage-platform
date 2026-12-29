@@ -19,8 +19,8 @@ def table(start_year, end_year, seed):
                 for _ in range(6):
                     id = len(rows) + 1
                     text = " ".join(random.choice(words.split(), 8))
-                    rows.append((id, date(year, month, 5), product, id, text))
-    return pl.DataFrame(rows, schema=["id", "received", "product", "group", "text"], orient="row")
+                    rows.append((id, date(year, month, 5), product, id, f"About {product}", text))
+    return pl.DataFrame(rows, schema=["id", "received", "product", "group", "issue", "text"], orient="row")
 
 
 @pytest.fixture(scope="module")
@@ -49,3 +49,19 @@ def test_a_model_is_only_scored_on_what_came_after_its_training(result):
 def test_confidence_is_reported_next_to_quality(result):
     assert all(1 / 3 <= p["confidence"] <= 1 for p in result[0]["held_out"])
     assert all(0 <= p["accuracy"] <= 1 for p in result[0]["held_out"])
+
+
+def test_how_often_the_issue_is_right_is_reported(result):
+    assert all(p["issue_right"] > 0.95 for p in result[1]["held_out"])
+
+
+def test_the_share_sent_to_a_person_is_reported():
+    pool = table(2019, 2022, 1)
+    risky = table(2022, 2022, 2).with_columns(
+        text=pl.when(pl.col("id") % 4 == 0).then(pl.col("text") + " I filed a lawsuit").otherwise(pl.col("text"))
+    )
+    monthly = pool.group_by(pl.col("received").dt.truncate("1mo").alias("month"), "product").agg(count=pl.len())
+
+    found = offline(pool, monthly, {"live": risky}, [Plan("first", date(2019, 1, 1), date(2022, 1, 1))])
+
+    assert [p["to_person"] for p in found[0]["live"]] == pytest.approx([0.25] * 4, abs=0.02)

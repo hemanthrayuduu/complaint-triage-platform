@@ -74,3 +74,14 @@ def replay_offline(out: Path = Path("reports/offline.json"), workers: int = 2) -
         typer.echo(f"{result['name']}, trained on {result['trained_on']}")
         for name in tests:
             typer.echo(f"  {name:9}" + " ".join(f"{p['start'][2:7]}={p['macro_f1']:.3f}" for p in result[name]))
+
+
+@replay.command("chart")
+def replay_chart(report: Path = Path("reports/offline.json"), out: Path = Path("docs/images/quality.svg")) -> None:
+    """Draw quality over the years from the last offline replay."""
+    import json
+
+    from triage.replay.chart import quality_chart
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(quality_chart(json.loads(report.read_text())))

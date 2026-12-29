@@ -1,7 +1,16 @@
 # The classifier
 
-TF-IDF on single words and word pairs, with logistic regression over nine products. It trains in about a minute on a
-laptop. A saved model is a word list and arrays, with no pickle, so loading one can't run code.
+For one complaint the model answers four things:
+
+| Answer | How |
+| --- | --- |
+| Product, one of nine | TF-IDF on single words and word pairs, with logistic regression |
+| How sure it is | The same model's probability, corrected on complaints it was not fitted on |
+| Issue, such as "Struggling to pay mortgage" | One smaller model for each product, on the same words |
+| Why a person must read it | Word rules for fraud, legal threats, hardship and a person at risk, or a confidence under 0.5 |
+
+It trains in about two minutes on a laptop. A saved model is about 9 MB of word lists and arrays, with no pickle, so
+loading one can't run code. One complaint takes about 1 ms.
 
 ## Does it get worse over time?
 
@@ -12,6 +21,8 @@ macro F1 against CFPB's own labels, averaged over quarters, from `reports/offlin
 | --- | --- | --- | --- | --- | --- |
 | Even test set, same number of each product | 0.760 | 0.742 | 0.732 | 0.720 | -4.0 points |
 | Real traffic | 0.710 | 0.708 | 0.689 | 0.689 | -2.1 points |
+
+![Macro F1 by quarter on the even test set. Never retrained: 0.76 at the start of 2022, 0.71 at the end of 2025. Retrained every January: 0.78 at the end of 2025.](images/quality.svg)
 
 ## Does retraining help?
 
@@ -28,6 +39,34 @@ Yes. These are April to December 2025, months no model was trained on.
 On real traffic the gain is about 2 points, and most of it comes from the first retraining. The fall there is small
 enough to be hidden by the noise of a single month, so the alert that starts retraining has to watch an even sample of
 labeled complaints.
+
+The complaints did change over these years. For example, "Repossession" did not exist as a vehicle loan issue before
+2022, and 26% of vehicle loan complaints since 2024 carry it. How much each change adds to the fall was not measured.
+
+## The other answers
+
+Measured on April to December 2025 with the model trained until March 2025.
+
+**Issue: a hint, not a decision.** On real traffic it is right 53% of the time. Always giving the most common issue of
+the predicted product is right 44% of the time. When the product is right, the issue is right 59% of the time. CFPB's
+issue names overlap a lot, and people pick them themselves on the form. The issue is shown to the person who handles
+the complaint. Nothing is routed or blocked on it.
+
+**Confidence: about 3 points too low.** On real traffic the model says 84% on average and is right 87% of the time. On
+the even test set the two are equal, 79%. A second correction for the real mix was tried and did not help, so it was
+removed.
+
+**A person reads 37% of real complaints.**
+
+| Reason (one complaint can have several) | Real traffic |
+| --- | --- |
+| Fraud | 23% |
+| Legal threat | 9% |
+| Not sure | 8% |
+| Hardship | 3% |
+| Person at risk | 0.2% |
+
+How many risky complaints the rules miss is not known yet. That is what the 500 labeled complaints are for.
 
 ## Choices, and what they were based on
 

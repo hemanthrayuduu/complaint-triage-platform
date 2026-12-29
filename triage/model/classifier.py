@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.optimize import minimize_scalar
+from scipy.sparse import csr_matrix
 from scipy.special import log_softmax, softmax
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -42,12 +43,18 @@ class Classifier:
         self._vectorizer.idf_ = idf
 
     def predict(self, texts: Sequence[str]) -> Answer:
-        chances = softmax(self.scores(texts) / self._temperature + self._tilt, axis=1)
+        return self.predict_from(self.features(texts))
+
+    def predict_from(self, features: csr_matrix) -> Answer:
+        chances = softmax(self.scores(features) / self._temperature + self._tilt, axis=1)
         best = chances.argmax(axis=1)
         return Answer([self.labels[n] for n in best], chances[np.arange(len(best)), best], chances)
 
-    def scores(self, texts: Sequence[str]) -> np.ndarray:
-        return self._vectorizer.transform(texts) @ self._weights.T + self._bias
+    def features(self, texts: Sequence[str]) -> csr_matrix:
+        return self._vectorizer.transform(texts)
+
+    def scores(self, features: csr_matrix) -> np.ndarray:
+        return features @ self._weights.T + self._bias
 
     def save(self, folder: Path) -> None:
         folder.mkdir(parents=True, exist_ok=True)
@@ -85,7 +92,8 @@ def train(
         temperature=1.0,
         tilt=_tilt([str(c) for c in fitted.classes_], mix),
     )
-    model._temperature = _temperature(model.scores(check_texts), [model.labels.index(x) for x in check_labels])
+    scores = model.scores(model.features(check_texts))
+    model._temperature = _temperature(scores, [model.labels.index(x) for x in check_labels])
     return model
 
 
