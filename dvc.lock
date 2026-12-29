@@ -27,29 +27,29 @@ stages:
       nfiles: 16
     - path: triage/data/archive.py
       hash: md5
-      md5: 6d28f4f8eef3826c7b04d780f4065e67
-      size: 1526
+      md5: 82ca83bbecfd0654daf5e06fd0429707
+      size: 1554
     - path: triage/data/duplicates.py
       hash: md5
       md5: 3487ebdaf713bbc8ba96b942daee9ff1
       size: 3849
     - path: triage/data/products.py
       hash: md5
-      md5: 209fc7738613ea2f520ab407bc1ba17a
-      size: 1961
+      md5: e998e5237d867ce6bf46bf6fb586d07d
+      size: 2353
     outs:
     - path: data/complaints
       hash: md5
-      md5: f741f6eb0186b045d5b0523889da2950.dir
-      size: 808562635
+      md5: 5d29b7fa5886ebaf3dbd1f62be6a7898.dir
+      size: 808561699
       nfiles: 17
   sets:
     cmd: triage data sets
     deps:
     - path: data/complaints
       hash: md5
-      md5: f741f6eb0186b045d5b0523889da2950.dir
-      size: 808562635
+      md5: 5d29b7fa5886ebaf3dbd1f62be6a7898.dir
+      size: 808561699
       nfiles: 17
     - path: triage/data/build.py
       hash: md5
@@ -66,8 +66,8 @@ stages:
     outs:
     - path: data/sets
       hash: md5
-      md5: e373eabc1974d668be4112fbbad60383.dir
-      size: 211186356
+      md5: bfa65fe34275cdc7c3965759711a2a4f.dir
+      size: 211182049
       nfiles: 5
     - path: gold/complaints.csv
       hash: md5

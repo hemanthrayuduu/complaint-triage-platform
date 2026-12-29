@@ -1,19 +1,8 @@
 import numpy as np
 import pytest
+from letters import TOPICS, letters
 
 from triage.model.classifier import Classifier, train
-
-TOPICS = {
-    "mortgage": "escrow servicer foreclosure refinance house appraisal closing lender",
-    "card": "card charge merchant rewards limit chargeback annual purchase",
-    "student_loan": "tuition forbearance school semester degree repayment college loan",
-}
-
-
-def letters(count, seed, topics=TOPICS):
-    random = np.random.default_rng(seed)
-    labels = random.choice(list(topics), count)
-    return [" ".join(random.choice(topics[label].split(), 12)) for label in labels], list(labels)
 
 
 @pytest.fixture(scope="module")

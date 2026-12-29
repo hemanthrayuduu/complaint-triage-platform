@@ -36,3 +36,12 @@ def test_complaints_without_text_are_counted_and_left_out(tmp_path):
 def test_an_unknown_product_stops_the_build_even_without_text(tmp_path):
     with pytest.raises(UnknownProduct):
         read(archive(tmp_path / "a.zip", row(text="", product="Pet insurance")))
+
+
+def test_a_renamed_issue_is_read_under_its_new_name(tmp_path):
+    old = row()
+    old[3] = "Problem with a credit reporting company's investigation into an existing problem"
+
+    table, _ = read(archive(tmp_path / "a.zip", old))
+
+    assert table["issue"].to_list() == ["Problem with a company's investigation into an existing problem"]

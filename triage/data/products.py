@@ -40,6 +40,13 @@ _DEBT_OR_CREDIT_MANAGEMENT = {
     "Student loan debt relief": "student_loan",
 }
 
+# Renamed in 2023 with the same meaning. Issues that are really new, such as "Repossession", keep their own name.
+_RENAMED_ISSUES = {
+    "Problem with a credit reporting company's investigation into an existing problem": (
+        "Problem with a company's investigation into an existing problem"
+    ),
+}
+
 
 class UnknownProduct(Exception):
     """CFPB used a name that is not mapped yet."""
@@ -53,3 +60,7 @@ def stable(product: str, sub_product: str) -> str:
     if found is None:
         raise UnknownProduct(f"{product!r}, {sub_product!r}")
     return found
+
+
+def stable_issue(issue: str) -> str:
+    return _RENAMED_ISSUES.get(issue, issue)

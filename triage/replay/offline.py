@@ -6,7 +6,8 @@ from datetime import date
 
 import polars as pl
 
-from triage.model.classifier import Classifier, train
+from triage.model.build import train_model
+from triage.model.decide import THRESHOLD, Model
 from triage.model.training import recent_mix, training_rows
 from triage.replay.curve import by_period
 
@@ -43,22 +44,25 @@ def _run(
     plan: Plan, rows: tuple[pl.DataFrame, pl.DataFrame], mix: dict[str, int], tests: dict[str, pl.DataFrame]
 ) -> dict:
     fit, check = rows
-    model = train(fit["text"], fit["product"], check["text"], check["product"], mix)
+    model = train_model(fit, check, mix)
     about = {"name": plan.name, "since": str(plan.since), "until": str(plan.until), "trained_on": len(fit)}
     return about | {name: _score(model, test.sort("received", "id")) for name, test in tests.items()}
 
 
-def _score(model: Classifier, test: pl.DataFrame) -> list[dict]:
-    answer = model.predict(test["text"])
-    periods = by_period(test, answer.labels, "1q")
-    sure = (
-        test.select(start=pl.col("received").dt.truncate("1q"), right=pl.Series(answer.labels) == test["product"])
-        .with_columns(confidence=pl.Series(answer.confidence))
+def _score(model: Model, test: pl.DataFrame) -> list[dict]:
+    decisions = model.decide(test["text"], THRESHOLD)
+    periods = by_period(test, [d.product for d in decisions], "1q")
+    rest = (
+        test.select(
+            start=pl.col("received").dt.truncate("1q"),
+            accuracy=pl.Series([d.product for d in decisions]) == test["product"].cast(pl.String),
+            issue_right=pl.Series([d.issue for d in decisions]) == test["issue"],
+            confidence=pl.Series([d.confidence for d in decisions]),
+            to_person=pl.Series([d.to_person for d in decisions]),
+        )
         .group_by("start")
-        .agg(pl.col("confidence").mean(), pl.col("right").mean())
+        .mean()
         .sort("start")
+        .drop("start")
     )
-    return [
-        {**period, "accuracy": right, "confidence": confidence}
-        for period, (_, confidence, right) in zip(periods, sure.iter_rows(), strict=True)
-    ]
+    return [period | more for period, more in zip(periods, rest.iter_rows(named=True), strict=True)]

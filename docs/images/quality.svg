@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 760 380" font-family="system-ui, sans-serif">
+<rect width="760" height="380" fill="#ffffff"/>
+<text x="16.0" y="26.0" text-anchor="start" fill="#191919" font-size="17" font-weight="600">Retraining keeps the classifier from getting worse</text>
+<text x="16.0" y="48.0" text-anchor="start" fill="#666666" font-size="13" font-weight="400">Macro F1 by quarter on the even test set. The axis starts at 0.68.</text>
+<path d="M56 298.6H564" stroke="#e7e7e7"/>
+<text x="46.0" y="302.6" text-anchor="end" fill="#666666" font-size="12" font-weight="400">0.70</text>
+<path d="M56 223.7H564" stroke="#e7e7e7"/>
+<text x="46.0" y="227.7" text-anchor="end" fill="#666666" font-size="12" font-weight="400">0.74</text>
+<path d="M56 148.9H564" stroke="#e7e7e7"/>
+<text x="46.0" y="152.9" text-anchor="end" fill="#666666" font-size="12" font-weight="400">0.78</text>
+<path d="M56 74.0H564" stroke="#e7e7e7"/>
+<text x="46.0" y="78.0" text-anchor="end" fill="#666666" font-size="12" font-weight="400">0.82</text>
+<path d="M56 336H564" stroke="#c2c2c2"/>
+<text x="56.0" y="356.0" text-anchor="middle" fill="#666666" font-size="12" font-weight="400">2022</text>
+<text x="191.5" y="356.0" text-anchor="middle" fill="#666666" font-size="12" font-weight="400">2023</text>
+<text x="326.9" y="356.0" text-anchor="middle" fill="#666666" font-size="12" font-weight="400">2024</text>
+<text x="462.4" y="356.0" text-anchor="middle" fill="#666666" font-size="12" font-weight="400">2025</text>
+<polyline points="56.0,195.2 89.9,171.9 123.7,186.8 157.6,191.1 191.5,246.7 225.3,188.2 259.2,210.5 293.1,231.6 326.9,236.0 360.8,226.2 394.7,238.6 428.5,252.0 462.4,259.4 496.3,255.7 530.1,249.9 564.0,281.3" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="564.0" cy="281.3" r="4" fill="#257de0"/>
+<text x="576.0" y="279.3" text-anchor="start" fill="#191919" font-size="13" font-weight="600">Never retrained</text>
+<text x="576.0" y="296.3" text-anchor="start" fill="#666666" font-size="13" font-weight="400">0.71</text>
+<polyline points="56.0,195.2 89.9,171.9 123.7,186.8 157.6,191.1 191.5,176.7 225.3,154.6 259.2,159.1 293.1,162.8 326.9,150.9 360.8,152.3 394.7,157.4 428.5,169.7 462.4,162.7 496.3,129.7 530.1,105.7 564.0,155.1" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="564.0" cy="155.1" r="4" fill="#f47230"/>
+<text x="576.0" y="153.1" text-anchor="start" fill="#191919" font-size="13" font-weight="600">Retrained every January</text>
+<text x="576.0" y="170.1" text-anchor="start" fill="#666666" font-size="13" font-weight="400">0.78</text>
+</svg>
