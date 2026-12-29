@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+.DS_Store
+.claude/
+node_modules/
+web/dist/
+web/dist-demo/
+.netlify/
+*.tsbuildinfo
+# Complaint text and models are rebuilt from CFPB's own files, never committed.
+/data/
+/models/
+/runs/
+mlruns/
+mlflow.db
+# Terraform state can hold secrets.
+.terraform/
+*.tfstate*
+*.tfvars
