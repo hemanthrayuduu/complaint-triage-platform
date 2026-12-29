@@ -20,7 +20,7 @@ GOLD_END = date(2026, 1, 1)
 
 TEST_SHARE = 0.15
 POOL_PER_MONTH = 600  # for each product
-MOST_COPIES = 3  # of one letter in one month of the pool
+MOST_COPIES = 3  # of one letter (the same opening words) in one month of the pool
 HELD_OUT_PER_QUARTER = 250  # for each product
 GOLD = 500
 REPLAY_PER_MONTH = 3_000
@@ -37,7 +37,7 @@ def pool(complaints: pl.DataFrame) -> pl.Series:
     month = pl.col("received").dt.truncate("1mo")
     return _first(
         _between(complaints, TRAIN_START, REPLAY_END).filter(pl.col("side") == "train").with_columns(period=month),
-        name="pool", per=["product", "period"], most=POOL_PER_MONTH, copies=MOST_COPIES,
+        name="pool", per=["product", "period"], most=POOL_PER_MONTH, copies=MOST_COPIES, alike="letter",
     )["id"]  # fmt: skip
 
 
@@ -69,7 +69,7 @@ def held_out(complaints: pl.DataFrame, gold: pl.Series) -> pl.Series:
     free = (pl.col("side") == "test") & ~pl.col("id").is_in(gold.implode())
     return _first(
         _between(complaints, GOLD_START, REPLAY_END).filter(free).with_columns(period=quarter),
-        name="held out", per=["product", "period"], most=HELD_OUT_PER_QUARTER, copies=1,
+        name="held out", per=["product", "period"], most=HELD_OUT_PER_QUARTER, copies=1, alike="group",
     )["id"]  # fmt: skip
 
 
@@ -86,11 +86,13 @@ def _between(complaints: pl.DataFrame, start: date, end: date) -> pl.DataFrame:
     return complaints.filter(pl.col("received").is_between(start, end, closed="left"))
 
 
-def _first(rows: pl.DataFrame, *, name: str, per: list[str], most: int, copies: int | None = None) -> pl.DataFrame:
-    """The first `most` of each kind in hash order, with at most `copies` of one letter among them."""
+def _first(
+    rows: pl.DataFrame, *, name: str, per: list[str], most: int, copies: int | None = None, alike: str = ""
+) -> pl.DataFrame:
+    """The first `most` of each kind in hash order. Of rows with the same value in `alike`, at most `copies`."""
     rows = rows.with_columns(order=order(rows["id"], name)).sort("order")
     if copies:
-        rows = rows.filter(pl.int_range(pl.len()).over(*per, "group") < copies)
+        rows = rows.filter(pl.int_range(pl.len()).over(*per, alike) < copies)
     return rows.filter(pl.int_range(pl.len()).over(per) < most)
 
 

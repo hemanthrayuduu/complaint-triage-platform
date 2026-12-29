@@ -81,3 +81,12 @@ def test_a_complaint_listed_in_two_files_stops_the_build(folders):
 
     with pytest.raises(ValueError, match="more than one file"):
         run(raw, tmp / "one")
+
+
+def test_every_month_has_its_real_count_of_each_product(folders):
+    raw, tmp = folders
+    monthly = pl.read_parquet(run(raw, tmp / "one") / "sets" / "monthly.parquet")
+
+    assert monthly["count"].sum() == 1_399
+    assert monthly["month"].dt.day().unique().to_list() == [1]
+    assert not monthly.select("month", "product").is_duplicated().any()

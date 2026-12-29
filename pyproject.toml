@@ -7,6 +7,7 @@ dependencies = [
     "numpy>=2.3",
     "polars>=1.35",
     "pyyaml>=6.0",
+    "scikit-learn>=1.10",
     "scipy>=1.16",
     "typer>=0.20",
 ]

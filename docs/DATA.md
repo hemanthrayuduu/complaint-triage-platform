@@ -11,9 +11,9 @@ Complaint text is not committed. `gold/complaints.csv` lists the ids of the 500 
 
 | Set | Size | What it is for | How it is chosen |
 | --- | --- | --- | --- |
-| Pool | 396,558 | Training, now and later | January 2019 to April 2026, up to 600 a month for each product, at most 3 copies of a letter a month |
+| Pool | 397,292 | Training, now and later | January 2019 to April 2026, up to 600 a month for each product, at most 3 a month with the same opening words |
 | Gold | 500 | The release gate | 55 or 56 for each product, half from 2021 and half from 2022 to 2025 |
-| Held out | 44,665 | Checks for each product | Up to 250 a quarter for each product, each letter once a quarter, CFPB's labels |
+| Held out | 44,665 | Checks for each product | Up to 250 a quarter for each product, one of each group of copies a quarter, CFPB's labels |
 | Replay | 156,000 | Live traffic | 3,000 a month from January 2022 to April 2026, in the real mix, copies included |
 
 A complaint and all its near copies are always on one side: 85% of these groups may be trained on, 15% only tested on.
@@ -22,6 +22,9 @@ The replay is a plain sample, so it has both, as real traffic would.
 Two complaints are near copies when they open with the same 20 words or share most of their five-word runs. Masks and
 numbers don't count. Copies of copies join the same group, and the largest group, letters that quote the Fair Credit
 Reporting Act, has 600,167 complaints.
+
+The pool limits copies of each letter, not of each group. The largest group is 29% of real credit reporting traffic, and
+counted as one letter it was only 2.5% of the training rows. `docs/MODEL.md` has the comparison.
 
 ## Things to know before reading any result
 
