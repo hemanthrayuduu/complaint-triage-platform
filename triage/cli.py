@@ -74,4 +74,3 @@ def replay_offline(out: Path = Path("reports/offline.json"), workers: int = 2) -
         typer.echo(f"{result['name']}, trained on {result['trained_on']}")
         for name in tests:
             typer.echo(f"  {name:9}" + " ".join(f"{p['start'][2:7]}={p['macro_f1']:.3f}" for p in result[name]))
-
