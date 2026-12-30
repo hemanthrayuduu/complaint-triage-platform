@@ -1,0 +1,365 @@
+{
+ "run": "https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52691146363",
+ "releases": [
+  {
+   "release": "002",
+   "live": "001",
+   "checks": [
+    {
+     "name": "F1, average of the products",
+     "live": "0.743",
+     "new": "0.784",
+     "needed": "at least 0.733",
+     "passed": true
+    },
+    {
+     "name": "F1, card",
+     "live": "0.722",
+     "new": "0.749",
+     "needed": "at least 0.692",
+     "passed": true
+    },
+    {
+     "name": "F1, checking_savings",
+     "live": "0.737",
+     "new": "0.763",
+     "needed": "at least 0.707",
+     "passed": true
+    },
+    {
+     "name": "F1, credit_reporting",
+     "live": "0.694",
+     "new": "0.724",
+     "needed": "at least 0.664",
+     "passed": true
+    },
+    {
+     "name": "F1, debt_collection",
+     "live": "0.656",
+     "new": "0.718",
+     "needed": "at least 0.626",
+     "passed": true
+    },
+    {
+     "name": "F1, money_transfer",
+     "live": "0.735",
+     "new": "0.763",
+     "needed": "at least 0.705",
+     "passed": true
+    },
+    {
+     "name": "F1, mortgage",
+     "live": "0.904",
+     "new": "0.928",
+     "needed": "at least 0.874",
+     "passed": true
+    },
+    {
+     "name": "F1, personal_loan",
+     "live": "0.590",
+     "new": "0.670",
+     "needed": "at least 0.560",
+     "passed": true
+    },
+    {
+     "name": "F1, student_loan",
+     "live": "0.884",
+     "new": "0.933",
+     "needed": "at least 0.854",
+     "passed": true
+    },
+    {
+     "name": "F1, vehicle_loan",
+     "live": "0.760",
+     "new": "0.810",
+     "needed": "at least 0.730",
+     "passed": true
+    },
+    {
+     "name": "Wrong product and no person reads it",
+     "live": "11.7%",
+     "new": "9.7%",
+     "needed": "at most 12.7%",
+     "passed": true
+    },
+    {
+     "name": "Slowest 5% of answers",
+     "live": "3 ms",
+     "new": "3 ms",
+     "needed": "at most 100 ms",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "release": "003-shuffled-labels",
+   "live": "002",
+   "checks": [
+    {
+     "name": "F1, average of the products",
+     "live": "0.784",
+     "new": "0.023",
+     "needed": "at least 0.774",
+     "passed": false
+    },
+    {
+     "name": "F1, card",
+     "live": "0.749",
+     "new": "0.000",
+     "needed": "at least 0.719",
+     "passed": false
+    },
+    {
+     "name": "F1, checking_savings",
+     "live": "0.763",
+     "new": "0.000",
+     "needed": "at least 0.733",
+     "passed": false
+    },
+    {
+     "name": "F1, credit_reporting",
+     "live": "0.724",
+     "new": "0.203",
+     "needed": "at least 0.694",
+     "passed": false
+    },
+    {
+     "name": "F1, debt_collection",
+     "live": "0.718",
+     "new": "0.000",
+     "needed": "at least 0.688",
+     "passed": false
+    },
+    {
+     "name": "F1, money_transfer",
+     "live": "0.763",
+     "new": "0.000",
+     "needed": "at least 0.733",
+     "passed": false
+    },
+    {
+     "name": "F1, mortgage",
+     "live": "0.928",
+     "new": "0.000",
+     "needed": "at least 0.898",
+     "passed": false
+    },
+    {
+     "name": "F1, personal_loan",
+     "live": "0.670",
+     "new": "0.000",
+     "needed": "at least 0.640",
+     "passed": false
+    },
+    {
+     "name": "F1, student_loan",
+     "live": "0.933",
+     "new": "0.000",
+     "needed": "at least 0.903",
+     "passed": false
+    },
+    {
+     "name": "F1, vehicle_loan",
+     "live": "0.810",
+     "new": "0.000",
+     "needed": "at least 0.780",
+     "passed": false
+    },
+    {
+     "name": "Wrong product and no person reads it",
+     "live": "9.7%",
+     "new": "0.0%",
+     "needed": "at most 10.7%",
+     "passed": true
+    },
+    {
+     "name": "Slowest 5% of answers",
+     "live": "3 ms",
+     "new": "3 ms",
+     "needed": "at most 100 ms",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "release": "003-one-product",
+   "live": "002",
+   "checks": [
+    {
+     "name": "F1, average of the products",
+     "live": "0.784",
+     "new": "0.167",
+     "needed": "at least 0.774",
+     "passed": false
+    },
+    {
+     "name": "F1, card",
+     "live": "0.749",
+     "new": "0.041",
+     "needed": "at least 0.719",
+     "passed": false
+    },
+    {
+     "name": "F1, checking_savings",
+     "live": "0.763",
+     "new": "0.404",
+     "needed": "at least 0.733",
+     "passed": false
+    },
+    {
+     "name": "F1, credit_reporting",
+     "live": "0.724",
+     "new": "0.226",
+     "needed": "at least 0.694",
+     "passed": false
+    },
+    {
+     "name": "F1, debt_collection",
+     "live": "0.718",
+     "new": "0.028",
+     "needed": "at least 0.688",
+     "passed": false
+    },
+    {
+     "name": "F1, money_transfer",
+     "live": "0.763",
+     "new": "0.249",
+     "needed": "at least 0.733",
+     "passed": false
+    },
+    {
+     "name": "F1, mortgage",
+     "live": "0.928",
+     "new": "0.301",
+     "needed": "at least 0.898",
+     "passed": false
+    },
+    {
+     "name": "F1, personal_loan",
+     "live": "0.670",
+     "new": "0.000",
+     "needed": "at least 0.640",
+     "passed": false
+    },
+    {
+     "name": "F1, student_loan",
+     "live": "0.933",
+     "new": "0.255",
+     "needed": "at least 0.903",
+     "passed": false
+    },
+    {
+     "name": "F1, vehicle_loan",
+     "live": "0.810",
+     "new": "0.002",
+     "needed": "at least 0.780",
+     "passed": false
+    },
+    {
+     "name": "Wrong product and no person reads it",
+     "live": "9.7%",
+     "new": "49.3%",
+     "needed": "at most 10.7%",
+     "passed": false
+    },
+    {
+     "name": "Slowest 5% of answers",
+     "live": "3 ms",
+     "new": "3 ms",
+     "needed": "at most 100 ms",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "release": "003-low-threshold",
+   "live": "002",
+   "checks": [
+    {
+     "name": "F1, average of the products",
+     "live": "0.784",
+     "new": "0.784",
+     "needed": "at least 0.774",
+     "passed": true
+    },
+    {
+     "name": "F1, card",
+     "live": "0.749",
+     "new": "0.749",
+     "needed": "at least 0.719",
+     "passed": true
+    },
+    {
+     "name": "F1, checking_savings",
+     "live": "0.763",
+     "new": "0.763",
+     "needed": "at least 0.733",
+     "passed": true
+    },
+    {
+     "name": "F1, credit_reporting",
+     "live": "0.724",
+     "new": "0.724",
+     "needed": "at least 0.694",
+     "passed": true
+    },
+    {
+     "name": "F1, debt_collection",
+     "live": "0.718",
+     "new": "0.718",
+     "needed": "at least 0.688",
+     "passed": true
+    },
+    {
+     "name": "F1, money_transfer",
+     "live": "0.763",
+     "new": "0.763",
+     "needed": "at least 0.733",
+     "passed": true
+    },
+    {
+     "name": "F1, mortgage",
+     "live": "0.928",
+     "new": "0.928",
+     "needed": "at least 0.898",
+     "passed": true
+    },
+    {
+     "name": "F1, personal_loan",
+     "live": "0.670",
+     "new": "0.670",
+     "needed": "at least 0.640",
+     "passed": true
+    },
+    {
+     "name": "F1, student_loan",
+     "live": "0.933",
+     "new": "0.933",
+     "needed": "at least 0.903",
+     "passed": true
+    },
+    {
+     "name": "F1, vehicle_loan",
+     "live": "0.810",
+     "new": "0.810",
+     "needed": "at least 0.780",
+     "passed": true
+    },
+    {
+     "name": "Wrong product and no person reads it",
+     "live": "9.7%",
+     "new": "16.1%",
+     "needed": "at most 10.7%",
+     "passed": false
+    },
+    {
+     "name": "Slowest 5% of answers",
+     "live": "3 ms",
+     "new": "3 ms",
+     "needed": "at most 100 ms",
+     "passed": true
+    }
+   ]
+  }
+ ]
+}
