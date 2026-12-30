@@ -4,4 +4,4 @@ threshold: 0.3
 expected:
   against: '002'
   same_product: 1.0
-  same_to_person: 0.912
+  same_to_person: 0.968
