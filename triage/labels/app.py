@@ -11,6 +11,7 @@ from triage.data.split import order
 from triage.labels.store import Label, Labels
 
 BLIND = 50
+WANTED = 200  # The order is random, so the first ones are a fair part of all 500.
 
 
 class Given(BaseModel):
@@ -19,10 +20,10 @@ class Given(BaseModel):
     risky: bool
 
 
-def create_app(gold: Path, labels: Path, suggestions: Path, web: Path | None = None) -> FastAPI:
+def create_app(gold: Path, labels: Path, suggestions: Path, web: Path | None = None, wanted: int = WANTED) -> FastAPI:
     """The first 50 come without a suggestion, so that they can show how often the person and the AI agree."""
     table = pl.read_parquet(gold, columns=["id", "received", "text"])
-    queue = table.sort(order(table["id"], "labels")).to_dicts()
+    queue = table.sort(order(table["id"], "labels")).head(wanted).to_dicts()
     blind = {c["id"] for c in queue[:BLIND]}
     known = {c["id"] for c in queue}
     store, suggested, given = Labels(labels), Labels(suggestions).all(), []

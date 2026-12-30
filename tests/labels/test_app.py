@@ -4,7 +4,7 @@ import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 
-from triage.labels.app import BLIND, create_app
+from triage.labels.app import BLIND, WANTED, create_app
 from triage.labels.store import Label, Labels
 
 COUNT = BLIND + 10
@@ -98,3 +98,18 @@ def test_when_all_are_done_there_is_nothing_next(folder):
 )
 def test_an_answer_that_makes_no_sense_is_refused(folder, bad):
     assert app(folder).post("/api/labels", json=bad).status_code == 422
+
+
+def test_only_the_first_ones_are_asked_and_then_it_is_done(folder):
+    client = TestClient(
+        create_app(folder / "gold.parquet", folder / "labels.csv", folder / "suggestions.csv", wanted=3)
+    )
+
+    assert client.get("/api/labels/next").json()["total"] == 3
+    answer(client, 3)
+    after = client.get("/api/labels/next").json()
+    assert (after["done"], after["complaint"], after["waiting_for_suggestions"]) == (3, None, False)
+
+
+def test_two_hundred_are_wanted():
+    assert WANTED == 200

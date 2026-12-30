@@ -1,14 +1,77 @@
 # Complaint triage platform
 
-Tests, ships, watches and retrains a classifier for consumer finance complaints. The platform is the project; the
-classifier is the workload that runs on it.
+Ships new versions of a machine learning model to a Kubernetes cluster, and takes a bad one back with nobody touching it.
 
-Work in progress. Done so far:
+The model reads complaints about banks and lenders, says which product each one is about, and sends the risky ones to a
+person. It runs on 3.5 million real complaints published by the US Consumer Financial Protection Bureau (CFPB).
 
-- [The data](docs/DATA.md): 3.5 million complaints with text, rebuilt from CFPB's own files with the same hashes
-- [The classifier](docs/MODEL.md), and how it gets worse from 2022 to 2026 when nobody retrains it
-- [The canary](docs/CANARY.md): on a real cluster, three releases with planted bugs were rolled back about 50 seconds
-  after their first complaint, and a good one went live
+## A bad release rolls itself back
 
-Next are the gate that checks a release before it gets traffic, the screens, and automatic retraining. The plan is in
-[docs/superpowers/specs](docs/superpowers/specs/2026-12-29-complaint-triage-platform-design.md).
+A new release first answers 5% of the complaints. If it fails a check, all traffic returns to the old release. I
+planted three bugs to test this, on a real cluster in GitHub Actions:
+
+| Release | Result | Stopped after | Complaints it answered |
+| --- | --- | --- | --- |
+| Bug: cuts long complaints short | Rolled back | 49 s | 109 |
+| Bug: slow answers | Rolled back | 49 s | 109 |
+| Bug: one answer in ten fails | Rolled back | 50 s | 108 |
+| A good retrained model | Live | | 1,505 |
+
+From [this run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52651429730), at 40 complaints
+a second. [How the canary decides, and what it misses](docs/CANARY.md)
+
+## The model gets worse with time, and retraining fixes it
+
+![Macro F1 by quarter on an even test set. Never retrained: from 0.76 at the start of 2022 to 0.71 at the end of 2025. Retrained every January: 0.78 at the end of 2025.](docs/images/quality.svg)
+
+This is on a test set with the same number of complaints for each product. On the real mix, which is mostly credit
+reporting, the difference is smaller: about 2 points. [Results and choices](docs/MODEL.md)
+
+## How it works
+
+```mermaid
+flowchart LR
+  data[CFPB's files] --> train[Train] --> release[Release file]
+  release -.-> gate[Gate]
+  gate -.-> canary
+  release --> canary[Canary: 5%, 25%, 50%]
+  canary -->|passes| live[Live]
+  canary -->|fails| old[Old release]
+  live -.-> drift[Drift and quality drop] -.-> train
+```
+
+Dashed lines are not built yet.
+
+- **Data:** one command rebuilds every data set from CFPB's files. GitHub does the same and compares the hashes.
+  [More](docs/DATA.md)
+- **Model:** TF-IDF and logistic regression, on purpose. It trains in two minutes on a laptop, so the work is in the
+  platform.
+- **Release:** one small file names the model, the settings, and how often it should agree with the live release.
+- **Canary:** Argo Rollouts moves the traffic, Traefik splits it, and Prometheus measures errors, speed and agreement.
+
+## What is next
+
+1. A gate that blocks a pull request with a worse model
+2. Retraining that starts by itself when quality drops
+3. A recorded run on Azure Kubernetes Service, set up with Terraform
+
+## Run it
+
+You need Python 3.12 and [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync
+uv run pytest -q
+
+uv run dvc repro   # 1.2 GB download, then about four minutes
+uv run triage model train 2025-03 --since 2023-10-01 --until 2025-04-01
+RELEASE=002 THRESHOLD=0.5 uv run triage serve models/2025-03
+```
+
+```sh
+curl localhost:8000/decide -H 'content-type: application/json' \
+  -d '{"id": 1, "text": "They repossessed my car although I had paid the late amount."}'
+```
+
+The cluster only runs in GitHub Actions: see [the workflow](.github/workflows/canary.yml). Complaint text is never
+committed.
