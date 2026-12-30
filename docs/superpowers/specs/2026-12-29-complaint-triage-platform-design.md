@@ -22,7 +22,7 @@ The platform is the project and the classifier is only its workload. It has to s
 | Finding | Change |
 | --- | --- |
 | CFPB's archive files already hold product, issue, dates and complaint ID next to the text | No join, no third-party package. The files are frozen, so hashes make the rebuild exact |
-| The Azure subscription is limited to a few regions, and its CPU quota is not known yet | Canada Central. Quota is checked before sizes are written |
+| The Azure subscription is limited to a few regions and to 6 CPUs, and can't get more. In Canada Central its limit is above zero only for small burstable machines, which AKS does not accept for its system nodes | Spain Central, which allows one `Standard_D4s_v4` node (4 CPUs, 16 GB). That is the size of the GitHub machine the canary already runs on |
 | ingress-nginx is archived | Traefik splits the canary traffic |
 | The development machine has 8 GB of memory | No local cluster. Data and training run locally, cluster tests on GitHub runners |
 
