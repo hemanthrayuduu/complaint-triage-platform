@@ -140,8 +140,8 @@ def release_try(
 
     cluster, trials, wrong = Cluster(), [], []
     for release in map(read, files):
-        apply(cluster, release, code, models)
-        trials.append(trial := watch(cluster, release))
+        before = apply(cluster, release, code, models)
+        trials.append(trial := watch(cluster, release, before))
         typer.echo(json.dumps(asdict(trial)))
         out.write_text(json.dumps([asdict(t) for t in trials], indent=1) + "\n")
         if (trial.outcome == "rolled back") != bool(release.fault):

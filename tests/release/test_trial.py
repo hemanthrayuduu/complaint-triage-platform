@@ -100,6 +100,23 @@ def test_the_state_of_the_release_before_is_not_mistaken_for_this_one():
     assert follow(Cluster(stale, stale, status(5, abort=True), status(0, abort=True))).outcome == "rolled back"
 
 
+def test_the_rollback_of_the_release_before_is_not_mistaken_for_this_one():
+    bad_one = status(0, currentPodHash="bad", abort=True, phase="Degraded")
+
+    trial = follow(Cluster(bad_one, bad_one, status(5), status(0, stableRS="new", phase="Healthy")), before="bad")
+
+    assert trial.outcome == "live"
+
+
+def test_a_release_that_argo_refuses_is_an_error_at_once():
+    refused = [{"type": "InvalidSpec", "status": "True", "message": "steps[1] runs indefinitely"}]
+    cluster = Cluster(status(0, currentPodHash="old", phase="Degraded", conditions=refused))
+
+    with pytest.raises(RuntimeError, match="runs indefinitely"):
+        follow(cluster, before="old")
+    assert cluster.time < 5
+
+
 def test_a_release_that_never_settles_is_an_error():
     with pytest.raises(TimeoutError, match="002 was neither live nor rolled back after 600 seconds"):
         follow(Cluster(status(5)), limit=600)
@@ -118,9 +135,14 @@ def test_a_release_measured_against_another_one_is_refused():
 def test_the_first_release_needs_no_measurement():
     cluster = Cluster(status(0), live=None)
 
-    apply(cluster, Release("001", "2021-12", 0.5), code="c", models="m")
+    before = apply(cluster, Release("001", "2021-12", 0.5), code="c", models="m")
 
+    assert before is None
     assert len(cluster.applied) == 1
+
+
+def test_applying_a_release_says_what_ran_before():
+    assert apply(Cluster(status(0, currentPodHash="bad")), SECOND, code="c", models="m") == "bad"
 
 
 def test_the_table_says_what_broke():

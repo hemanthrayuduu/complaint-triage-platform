@@ -26,17 +26,21 @@ class Trial:
     broke: list[dict]
 
 
-def apply(cluster: Cluster, release: Release, code: str, models: str) -> None:
+def apply(cluster: Cluster, release: Release, code: str, models: str) -> str | None:
+    """Returns the hash of what was applied before, so that `watch` can tell the two apart."""
     live = cluster.live()
     if live and (not release.expected or release.expected.against != live):
         raise ValueError(f"Release {release.name} has to be measured against the live release, {live}, first.")
+    before = cluster.rollout()["status"]["currentPodHash"] if live else None
     cluster.apply(manifest(release, BASE, code, models))
+    return before
 
 
 def watch(
     cluster: Cluster,
     release: Release,
-    limit: float = 900,
+    before: str | None = None,
+    limit: float = 600,
     now: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> Trial:
@@ -45,6 +49,12 @@ def watch(
         rollout = cluster.rollout()
         status = rollout.get("status", {})
         if status.get("observedGeneration") != str(rollout["metadata"]["generation"]):
+            sleep(1)
+            continue
+        for condition in status.get("conditions", []):
+            if condition["type"] == "InvalidSpec" and condition["status"] == "True":
+                raise RuntimeError(f"Argo Rollouts refused release {release.name}: {condition['message']}")
+        if status.get("currentPodHash") == before:
             sleep(1)
             continue
         share = status.get("weights", {}).get("canary", {}).get("weight", 0)

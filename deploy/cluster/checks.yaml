@@ -8,8 +8,9 @@ spec:
     # Waits for enough complaints. A release that gets none within five minutes is rolled back.
     - name: enough-complaints
       interval: 5s
+      count: 60
       consecutiveSuccessLimit: 1
-      failureLimit: 60
+      failureLimit: -1
       successCondition: len(result) > 0 && result[0] >= {{args.complaints}}
       provider:
         prometheus:

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+import yaml
 
 from triage.release.manifest import STEPS, least, manifest
 from triage.release.release import Expected, Release
@@ -53,6 +54,13 @@ def test_the_first_release_has_nothing_to_be_compared_with():
         manifest(Release("001", "2021-12", 0.5), BASE, code="c", models="m")["spec"]["strategy"]["canary"]["steps"]
         == []
     )
+
+
+def test_no_check_can_wait_forever():
+    """Argo refuses a whole release when a step has a check without an end."""
+    for template in yaml.safe_load_all(Path("deploy/cluster/checks.yaml").read_text()):
+        for metric in template["spec"]["metrics"]:
+            assert "interval" not in metric or metric["count"] * int(metric["interval"].rstrip("s")) == 300
 
 
 def arguments(step):
