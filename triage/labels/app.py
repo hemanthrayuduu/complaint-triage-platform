@@ -8,10 +8,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from triage.data.split import order
-from triage.labels.store import Label, Labels
+from triage.labels.store import WANTED, Label, Labels
 
 BLIND = 50
-WANTED = 200  # The order is random, so the first ones are a fair part of all 500.
 
 
 class Given(BaseModel):

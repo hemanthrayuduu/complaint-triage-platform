@@ -58,20 +58,27 @@ def data_sets() -> None:
 
 
 @model.command("train")
-def model_train(name: str, since: str = typer.Option(...), until: str = typer.Option(...)) -> None:
-    """Train on complaints received from SINCE up to but not including UNTIL, and save the model in models/NAME."""
-    from datetime import date
-
+def model_train(names: Annotated[list[str] | None, typer.Argument()] = None) -> None:
+    """Train the models in models.yaml that are not in models/ yet: all of them, or only NAMES."""
     import polars as pl
 
     from triage.model.build import train_model
+    from triage.model.recipes import plant, recipes
     from triage.model.training import recent_mix, training_rows
 
-    start, end = date.fromisoformat(since), date.fromisoformat(until)
-    fit, check = training_rows(pl.read_parquet(DATA / "sets/pool.parquet"), since=start, until=end)
-    mix = recent_mix(pl.read_parquet(DATA / "sets/monthly.parquet"), until=end)
-    train_model(fit, check, mix).save(MODELS / name)
-    typer.echo(f"Trained on {len(fit)} complaints. Saved in models/{name}.")
+    known = recipes()
+    for name in names or known:
+        recipe, folder = known[name], MODELS / name
+        if folder.exists():
+            typer.echo(f"models/{name} is there already.")
+            continue
+        rows = training_rows(pl.read_parquet(DATA / "sets/pool.parquet"), since=recipe.since, until=recipe.until)
+        fit, check = (plant(part, recipe.plant) for part in rows) if recipe.plant else rows
+        mix = recent_mix(pl.read_parquet(DATA / "sets/monthly.parquet"), until=recipe.until)
+        part = MODELS / f"{name}.part"
+        train_model(fit, check, mix).save(part)
+        part.rename(folder)
+        typer.echo(f"Trained models/{name} on {len(fit)} complaints.")
 
 
 @app.command()
@@ -120,6 +127,70 @@ def release_new(
     measured = expected(live, (old, now.threshold), (new, threshold), texts)
     path = write(Release(name, model, threshold, measured, fault or None), folder)
     typer.echo(f"Measured on {len(texts)} complaints. Wrote {path}.")
+
+
+@release.command("gate")
+def release_gate(
+    files: list[Path],
+    blocked: Annotated[bool, typer.Option("--blocked", help="They are bad on purpose: fail if one passes.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Also save every check in this JSON file.")] = None,
+    summary: Annotated[Path | None, typer.Option(help="Also add the tables to this Markdown file.")] = None,
+) -> None:
+    """Compare each release with the live one on complaints with known answers. Fails if one of them is worse."""
+    import json
+    from dataclasses import asdict
+    from datetime import timedelta
+    from functools import cache
+
+    import polars as pl
+
+    from triage.labels.store import WANTED, Labels
+    from triage.model.decide import Model
+    from triage.model.recipes import recipes
+    from triage.release.gate import checks, live_before, measure, table
+    from triage.release.release import read
+
+    known, folder = recipes(), Path("releases")
+    labels = Labels(Path("gold/labels.csv")).all()
+    if ready := len(labels) >= WANTED:
+        risky_ids = [id for id, label in labels.items() if label.risky]
+    else:
+        typer.echo(f"The risky check is left out: {len(labels)} of {WANTED} complaints are labeled by hand.")
+
+    @cache
+    def measured(model: str, threshold: float, until):
+        """Only complaints received before the newer model was trained: the later ones are not known yet."""
+        year = pl.col("received").is_between(until.replace(year=until.year - 1), until, closed="left")
+        rows = pl.read_parquet(DATA / "sets/held_out.parquet").filter(year)
+        gold = pl.read_parquet(DATA / "sets/gold.parquet").filter(pl.col("received") < until)
+        risky = gold.filter(pl.col("id").is_in(risky_ids))["text"] if ready else []
+        typer.echo(
+            f"Model {model} answers {len(rows)} complaints from {until.replace(year=until.year - 1)} "
+            f"to {until - timedelta(days=1)}."
+        )
+        return measure(Model.load(MODELS / model), threshold, rows["text"], rows["product"], risky)
+
+    results, wrong = [], []
+    for new in map(read, files):
+        live = read(folder / f"{live_before(new.name, folder)}.yaml")
+        if not new.expected or new.expected.against != live.name:
+            against = new.expected.against if new.expected else "nothing"
+            raise ValueError(f"{new.name} was measured against {against}, but {live.name} is live")
+        until = max(known[release.model].until for release in (live, new))
+        found = checks(*(measured(release.model, release.threshold, until) for release in (live, new)))
+        results.append({"release": new.name, "live": live.name, "checks": [asdict(check) for check in found]})
+        report = table(new.name, live.name, found)
+        typer.echo(report)
+        if summary:
+            with summary.open("a") as file:
+                file.write(report + "\n\n")
+        if all(check.passed for check in found) == blocked:
+            wrong.append(new.name)
+    if out:
+        out.write_text(json.dumps(results, indent=1) + "\n")
+    if wrong:
+        typer.echo(f"{'These should have been blocked' if blocked else 'Blocked'}: {', '.join(wrong)}", err=True)
+        raise typer.Exit(1)
 
 
 @release.command("try")

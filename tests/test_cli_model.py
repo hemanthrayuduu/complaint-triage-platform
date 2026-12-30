@@ -26,10 +26,13 @@ def test_training_leaves_a_model_that_can_be_loaded(tmp_path, monkeypatch):
     pl.DataFrame(
         {"month": [date(2020, 6, 1)] * 3, "product": ["mortgage", "card", "student_loan"], "count": [10, 20, 5]}
     ).write_parquet(sets / "monthly.parquet")
+    (tmp_path / "models.yaml").write_text("first: {since: 2020-01-01, until: 2021-01-01}\n")
     monkeypatch.chdir(tmp_path)
 
-    result = CliRunner().invoke(app, ["model", "train", "first", "--since", "2020-01-01", "--until", "2021-01-01"])
+    result = CliRunner().invoke(app, ["model", "train"])
 
     assert result.exit_code == 0, result.output
     decision = Model.load(tmp_path / "models/first").decide(["mortgage escrow payment late servicer"], threshold=0.5)[0]
     assert (decision.product, decision.issue) == ("mortgage", "Paying")
+    again = CliRunner().invoke(app, ["model", "train"])
+    assert again.output == "models/first is there already.\n"
