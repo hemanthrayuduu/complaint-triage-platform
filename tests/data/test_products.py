@@ -1,6 +1,6 @@
 import pytest
 
-from triage.data.products import PRODUCTS, UnknownProduct, stable
+from triage.data.products import PRODUCTS, UnknownProduct, stable, stable_issue
 
 
 @pytest.mark.parametrize(
@@ -41,3 +41,11 @@ def test_a_name_nobody_mapped_stops_the_build(names):
 
 def test_there_are_nine_products():
     assert len(PRODUCTS) == len(set(PRODUCTS)) == 9
+
+
+def test_an_issue_that_was_only_renamed_keeps_one_name():
+    old = "Problem with a credit reporting company's investigation into an existing problem"
+    new = "Problem with a company's investigation into an existing problem"
+
+    assert stable_issue(old) == stable_issue(new) == new
+    assert stable_issue("Repossession") == "Repossession"

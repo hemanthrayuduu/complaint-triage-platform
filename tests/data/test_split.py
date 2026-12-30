@@ -9,11 +9,23 @@ from triage.data.products import PRODUCTS
 NONE = pl.Series([], dtype=pl.Int64)
 
 
-def complaints(count, *, product="mortgage", received=date(2021, 5, 1), start=1, group=None):
+def complaints(count, *, product="mortgage", received=date(2021, 5, 1), start=1, group=None, letter=None):
     ids = range(start, start + count)
     return pl.DataFrame(
-        {"id": ids, "received": received, "product": product, "group": [group or i for i in ids]},
-        schema={"id": pl.Int64, "received": pl.Date, "product": pl.Enum(PRODUCTS), "group": pl.Int64},
+        {
+            "id": ids,
+            "received": received,
+            "product": product,
+            "group": [group or i for i in ids],
+            "letter": [letter or i for i in ids],
+        },
+        schema={
+            "id": pl.Int64,
+            "received": pl.Date,
+            "product": pl.Enum(PRODUCTS),
+            "group": pl.Int64,
+            "letter": pl.UInt64,
+        },
     )
 
 
@@ -54,9 +66,19 @@ def test_the_pool_is_even_across_products():
 
 
 def test_a_letter_sent_a_thousand_times_is_trained_on_a_few_times_a_month():
-    everything = complaints(1_000, group=1).with_columns(side=pl.lit("train"))
+    everything = complaints(1_000, group=1, letter=7).with_columns(side=pl.lit("train"))
 
     assert len(split.pool(everything)) == split.MOST_COPIES
+
+
+def test_different_letters_of_one_family_are_not_held_back():
+    """The largest family is 29% of real credit reporting traffic. Counted as one letter, it was 2.5% of training."""
+    family = complaints(500, group=1).with_columns(side=pl.lit("train"))
+    others = complaints(500, start=1_000).with_columns(side=pl.lit("train"))
+
+    chosen = split.pool(pl.concat([family, others]))
+
+    assert (chosen < 1_000).mean() == pytest.approx(0.5, abs=0.07)
 
 
 def test_the_held_out_set_has_each_letter_once_per_quarter():

@@ -27,53 +27,53 @@ stages:
       nfiles: 16
     - path: triage/data/archive.py
       hash: md5
-      md5: 6d28f4f8eef3826c7b04d780f4065e67
-      size: 1526
+      md5: 82ca83bbecfd0654daf5e06fd0429707
+      size: 1554
     - path: triage/data/duplicates.py
       hash: md5
       md5: 3487ebdaf713bbc8ba96b942daee9ff1
       size: 3849
     - path: triage/data/products.py
       hash: md5
-      md5: 209fc7738613ea2f520ab407bc1ba17a
-      size: 1961
+      md5: e998e5237d867ce6bf46bf6fb586d07d
+      size: 2353
     outs:
     - path: data/complaints
       hash: md5
-      md5: f741f6eb0186b045d5b0523889da2950.dir
-      size: 808562635
+      md5: 5d29b7fa5886ebaf3dbd1f62be6a7898.dir
+      size: 808561699
       nfiles: 17
   sets:
     cmd: triage data sets
     deps:
     - path: data/complaints
       hash: md5
-      md5: f741f6eb0186b045d5b0523889da2950.dir
-      size: 808562635
+      md5: 5d29b7fa5886ebaf3dbd1f62be6a7898.dir
+      size: 808561699
       nfiles: 17
     - path: triage/data/build.py
       hash: md5
-      md5: 326ffd650ba80953f4900c902c976d97
-      size: 4454
+      md5: 87ea82df45babef4e81d52a089b6d0b8
+      size: 4739
     - path: triage/data/duplicates.py
       hash: md5
       md5: 3487ebdaf713bbc8ba96b942daee9ff1
       size: 3849
     - path: triage/data/split.py
       hash: md5
-      md5: c3b2e9eb7b6f1bd48c6c213c232d3c14
-      size: 4449
+      md5: 9840cec5dd40f6b55ec187cdcd9afd74
+      size: 4536
     outs:
     - path: data/sets
       hash: md5
-      md5: 3f64c819a9aed47287496112a9c0c910.dir
-      size: 211898175
-      nfiles: 4
+      md5: bfa65fe34275cdc7c3965759711a2a4f.dir
+      size: 211182049
+      nfiles: 5
     - path: gold/complaints.csv
       hash: md5
       md5: 8870bceb3f14a3e11f0505f688c2f165
       size: 9601
     - path: reports/data.json
       hash: md5
-      md5: d8e9f275e8959728e2bd2573e622b5e7
+      md5: af14cc578b58ae2844c6db6401e7ef0c
       size: 4468

@@ -39,7 +39,11 @@ def sets(complaints: Path, out: Path, gold_file: Path, report_file: Path) -> Non
     )
     if index["id"].n_unique() != len(index):
         raise ValueError("A complaint is in more than one file.")
-    index = split.with_side(index.with_columns(group=group(index["id"], index.select(_KEYS).to_numpy())).drop(_KEYS))
+    index = split.with_side(
+        index.with_columns(group=group(index["id"], index.select(_KEYS).to_numpy()), letter=pl.col(_KEYS[0])).drop(
+            _KEYS
+        )
+    )
 
     gold = split.gold(index)
     chosen = {
@@ -52,6 +56,10 @@ def sets(complaints: Path, out: Path, gold_file: Path, report_file: Path) -> Non
     for name, ids in chosen.items():
         _with_text(complaints, index.filter(pl.col("id").is_in(ids.implode()))).write_parquet(out / f"{name}.parquet")
 
+    month = pl.col("received").dt.truncate("1mo").alias("month")
+    index.group_by(month, "product").agg(pl.len().alias("count")).sort("month", "product").write_parquet(
+        out / "monthly.parquet"
+    )
     gold_file.parent.mkdir(parents=True, exist_ok=True)
     index.filter(pl.col("id").is_in(gold.implode())).sort("id").select("id", "received").write_csv(gold_file)
     counts = json.loads((complaints / "counts.json").read_text())
@@ -72,7 +80,7 @@ def _with_text(complaints: Path, chosen: pl.DataFrame) -> pl.DataFrame:
     for file in sorted(complaints.glob("*.parquet")):
         found = pl.scan_parquet(file).select("id", "issue", "text").filter(pl.col("id").is_in(chosen["id"].implode()))
         parts.append(found.collect())
-    return chosen.join(pl.concat(parts), on="id", how="inner", validate="1:1").sort("id")
+    return chosen.drop("letter").join(pl.concat(parts), on="id", how="inner", validate="1:1").sort("id")
 
 
 def _report(index: pl.DataFrame, chosen: dict[str, pl.Series], counts: list[dict]) -> dict:

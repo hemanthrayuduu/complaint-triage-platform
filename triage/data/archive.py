@@ -8,7 +8,7 @@ from pathlib import Path
 
 import polars as pl
 
-from triage.data.products import PRODUCTS, stable
+from triage.data.products import PRODUCTS, stable, stable_issue
 
 SCHEMA = {
     "id": pl.Int64,
@@ -34,7 +34,7 @@ def read(path: Path) -> tuple[pl.DataFrame, dict[str, int]]:
                 if not text:
                     continue
                 received = date.fromisoformat(row["Date received"])
-                batch.append((int(row["Complaint ID"]), received, product, row["Issue"], text))
+                batch.append((int(row["Complaint ID"]), received, product, stable_issue(row["Issue"]), text))
                 if len(batch) == BATCH:
                     tables.append(_table(batch))
                     batch = []
