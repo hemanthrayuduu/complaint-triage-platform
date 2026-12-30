@@ -1,0 +1,107 @@
+# Complaint triage platform: version 1 design
+
+Status: approved by the owner on December 29, 2026.
+
+## Context
+
+The platform is the project and the classifier is only its workload. It has to show that a bad release is caught and rolled back by itself, and that quality lost to drift is won back by retraining.
+
+**Owner's choices**
+- Scope: phases 1-4 plus 7. The drafting agent (6), GPU model (5) and second cloud (8) get their own plans later.
+- Cluster: free temporary cluster in GitHub Actions for every pull request, real AKS only for short recorded runs.
+- Test labels: AI suggests, the owner confirms.
+
+**Finished when**
+1. A bad pull request is blocked by the gate.
+2. A planted bad release rolls back with nobody touching it, on video.
+3. One full drift, retrain, gate, promote cycle runs by itself.
+4. The README reports detection and rollback time, macro F1 before, during and after drift, and planted releases caught.
+
+## Findings that shaped the design
+
+| Finding | Change |
+| --- | --- |
+| CFPB's archive files already hold product, issue, dates and complaint ID next to the text | No join, no third-party package. The files are frozen, so hashes make the rebuild exact |
+| The Azure subscription is limited to a few regions, and its CPU quota is not known yet | Canada Central. Quota is checked before sizes are written |
+| ingress-nginx is archived | Traefik splits the canary traffic |
+| The development machine has 8 GB of memory | No local cluster. Data and training run locally, cluster tests on GitHub runners |
+
+## Design
+
+```
+CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% -> 50% -> live
+                              ^                          |          |                      |
+                              |                       blocked    rolls back                v
+                              +---- drift AND quality drop <---- monitoring <---- replay, month by month
+```
+
+**Data.** Files for May 2018 to April 2026, about 1.2 GB zipped, read without unpacking. Train on 2019-2021, replay from January 2022 to April 2026.
+- Nine stable products. The build stops on any product name it does not know.
+- Near duplicates are grouped, and a group never sits in both training and test data.
+- DVC runs the steps and records hashes.
+- The public repo holds complaint IDs, labels and hashes, not complaint text.
+
+**Model.** TF-IDF with logistic regression, calibrated confidence, sampled evenly by product. It predicts product and issue; only product is gated. Fraud, legal threats, hardship and low confidence go to a person.
+
+**Release.** One file, `releases/NNN.yaml`, names the model version and hash, category map, confidence threshold, risk rules, test set version and code image. MLflow stores the bundles.
+
+**Test sets**
+- *Gold, 500 complaints:* product and a risky yes/no. At any replay month the gate uses only complaints received before it, so nothing leaks from the future.
+- *Large held-out set, about 1,000 per product, CFPB labels:* for per-product checks, where 500 is too few.
+
+**Gate, candidate against live**
+
+| Check | Blocks when |
+| --- | --- |
+| Macro F1 on gold | More than 1 point lower. The original says any drop, but on 500 complaints luck alone would block many equally good releases |
+| F1 per product, large set | Any product drops more than 3 points |
+| Risky complaints not sent to a person | Any increase |
+| Slowest 5% response time | Over budget |
+
+**Canary (Argo Rollouts with Prometheus).** Checks errors, latency, escalation rate and agreement with live, after a minimum number of complaints. Expected agreement and escalation come from what the gate measured for that release. With a fixed limit, a good retrained model would be rolled back just for being different.
+
+**Drift.** Evidently reports on complaint mix and confidence. CFPB labels stay hidden for one replay month. Retraining starts only when drift and a quality drop appear together. It uses recent labeled months plus a fixed slice of old data.
+
+**Planted bad releases (6).** Three the gate should catch: shuffled labels, one-product training, threshold too low. Three only the canary can catch: text cut short in serving, slow responses, random errors.
+
+**Screens (React).** Release control, complaint inbox, and one labeling page that doubles as the human queue. Grafana shows drift.
+
+**Left out of version 1:** Service Bus, KEDA, Azure ML, Key Vault, LangGraph, vLLM. Nothing here needs them yet.
+
+## Build steps, one pull request each
+
+| # | Build | Done when |
+| --- | --- | --- |
+| 1 | Repo, design doc, CI | Checks pass on an empty package |
+| 2 | Data build (`triage/data/`) | Two builds give identical hashes; counts match the source files |
+| 3 | Model and offline replay (`triage/model/`, `triage/replay/`) | F1 by month is plotted from 2022 to 2026. **Checkpoint, see below** |
+| 4 | Labeling page and suggestions (`triage/labels/`, `gold/`) | The owner has confirmed 500 |
+| 5 | Release file and gate (`triage/release/`, `releases/`) | A deliberately bad pull request is blocked and stays open as the example |
+| 6 | Service, cluster, canary (`triage/serve/`, `deploy/`) | All six planted releases are tested in GitHub Actions and the results recorded |
+| 7 | Release control and inbox (`web/`) | It shows what is live, whether the canary is healthy, and what broke |
+| 8 | Drift and retraining | One cycle runs by itself on the temporary cluster |
+| 9 | Terraform and AKS run (`infra/`) | Same demo on AKS, recorded, then everything removed |
+| 10 | README, failure write-up, recorded demo site | Every number links to the run it came from |
+
+**Checkpoint after step 3.** A simple classifier may barely get worse over time. If macro F1 falls by less than about 3 points, the owner sees the curve before step 8 is built. Limits are not adjusted to create a better story.
+
+## Rules
+
+- Merges to `main` are the owner's call. Work arrives as pull requests.
+- The first 50 test complaints are labeled without a suggestion, so the README can say how often the owner and the AI agree.
+- Azure runs are short, in their own resource group, with a budget alert, and removal runs even when the demo fails.
+- GitHub signs in to Azure through a managed identity. No cloud password is stored.
+
+## Checking it works
+
+- **Each pull request:** `uv run ruff check .`, `uv run pytest -q`, `npm test`, `npm run build`, then the gate on 50 complaints.
+- **Data:** run `uv run dvc repro --force` twice and compare `dvc.lock`; a test proves no duplicate group crosses the split.
+- **Gate:** the live release against itself passes; each of the three gate-type bad releases fails for the right reason.
+- **Canary:** in GitHub Actions, a good release reaches 100%, and each canary-type bad release returns to the old one without a manual step. Times come from cluster events.
+- **Drift:** replay across the drift period, then confirm alert, retrain, gate and promotion in order, with F1 on both all complaints and unseen templates.
+- **AKS:** after removal, list the resource group and confirm it is gone.
+
+## After version 1
+
+A small open model tuned with LoRA on a GPU, compared with this classifier on quality and cost. The release file already
+has room for an adapter and base model version. The drafting agent and a second cloud follow, each with its own design.
