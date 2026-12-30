@@ -1,0 +1,174 @@
+name: Release
+
+# Judges the newest release, then plays all releases on a throwaway cluster. A blocked one never gets that far.
+
+on:
+  pull_request:
+    paths: &paths
+      - deploy/**
+      - gold/labels.csv
+      - releases/**
+      - triage/**
+      - models.yaml
+      - uv.lock
+      - dvc.lock
+      - .github/workflows/release.yml
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      data: ${{ steps.key.outputs.data }}
+      models: ${{ steps.key.outputs.models }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      # The data only changes with its code. The models also change with the training code and the list of models.
+      - id: key
+        env:
+          DATA: ${{ hashFiles('dvc.lock', 'triage/data/**', 'uv.lock') }}
+          CODE: ${{ hashFiles('dvc.lock', 'triage/data/**', 'triage/model/**', 'uv.lock') }}
+          LIST: ${{ hashFiles('models.yaml') }}
+        run: |
+          echo "data=data-v1-$DATA" >> "$GITHUB_OUTPUT"
+          echo "code=models-v1-$CODE-" >> "$GITHUB_OUTPUT"
+          echo "models=models-v1-$CODE-$LIST" >> "$GITHUB_OUTPUT"
+      - id: data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/sets
+            traffic
+          key: ${{ steps.key.outputs.data }}
+      - if: steps.data.outputs.cache-hit != 'true'
+        name: Rebuild the data from CFPB's files and compare it with dvc.lock
+        run: |
+          uv run dvc repro --no-commit
+          git diff --exit-code -- dvc.lock gold reports
+          uv run triage replay traffic traffic/traffic.parquet --since 2025-05-01 --until 2026-01-01
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: models
+          key: ${{ steps.key.outputs.models }}
+          restore-keys: ${{ steps.key.outputs.code }}
+      - name: Train the models that are not there yet
+        run: uv run triage model train
+
+  gate:
+    needs: models
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/sets
+            traffic
+          key: ${{ needs.models.outputs.data }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: models
+          key: ${{ needs.models.outputs.models }}
+          fail-on-cache-miss: true
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --no-dev
+      - name: Judge the newest release
+        run: |
+          newest=$(ls releases/[0-9]*.yaml | tail -1)
+          uv run --no-dev triage release gate "$newest" --out gate.json --summary "$GITHUB_STEP_SUMMARY"
+      - name: Three releases that are bad on purpose have to be blocked
+        run: >
+          uv run --no-dev triage release gate --blocked
+          releases/planted/003-shuffled-labels.yaml releases/planted/003-one-product.yaml
+          releases/planted/003-low-threshold.yaml
+          --out gate-planted.json --summary "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate
+          path: gate*.json
+          if-no-files-found: ignore
+
+  canary:
+    needs: [models, gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/sets
+            traffic
+          key: ${{ needs.models.outputs.data }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: models
+          key: ${{ needs.models.outputs.models }}
+          fail-on-cache-miss: true
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --no-dev
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: triage
+          node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+          wait: 120s
+      - name: Build the images and hand them to the cluster
+        run: |
+          docker build -q -t triage:test -f deploy/Dockerfile .
+          for model in $(sed -n 's/^model: //p' releases/[0-9]*.yaml | sort -u); do
+            docker build -q -t "triage-model:$model" -f deploy/files.Dockerfile "models/$model"
+            kind load docker-image --name triage "triage-model:$model"
+          done
+          docker build -q -t triage-traffic:test -f deploy/files.Dockerfile traffic
+          kind load docker-image --name triage triage:test triage-traffic:test
+      - name: Install Argo Rollouts, Traefik and Prometheus
+        run: deploy/install.sh
+      - name: Put release 001 live and start the traffic
+        run: |
+          uv run --no-dev triage release try releases/001.yaml --code triage:test --out first.json
+          kubectl apply -f deploy/cluster/sender.yaml
+          kubectl -n triage rollout status deployment/sender --timeout=120s
+      - name: Try three with a planted bug, then every release after the first
+        run: >
+          uv run --no-dev triage release try
+          releases/planted/002-short-text.yaml releases/planted/002-slow.yaml releases/planted/002-errors.yaml
+          $(ls releases/[0-9]*.yaml | tail -n +2)
+          --code triage:test --out canary.json --summary "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        name: Show the state of the cluster
+        run: |
+          kubectl get pods -A -o wide
+          kubectl -n triage get rollout,analysisruns,traefikservice -o yaml | head -c 60000
+          kubectl -n triage get events --sort-by=.lastTimestamp | tail -40
+          kubectl -n triage logs -l app=triage --tail=30 --prefix || true
+          kubectl -n triage logs -l app=sender --tail=30 || true
+          kubectl -n argo-rollouts logs deployment/argo-rollouts --tail=60 || true
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canary
+          path: canary.json
+          if-no-files-found: ignore
