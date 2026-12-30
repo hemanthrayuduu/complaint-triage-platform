@@ -1,0 +1,32 @@
+# Stands in for customers: sends real complaints in date order. The images are set by the workflow.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: sender, namespace: triage}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: sender}}
+  template:
+    metadata: {labels: {app: sender}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: sender
+          image: triage:test
+          args:
+            - replay
+            - send
+            - /traffic/traffic.parquet
+            - --gateway=http://traefik.traefik/decide
+            - --live=http://triage-live/decide
+            - --per-second=40
+          ports: [{name: metrics, containerPort: 9000}]
+          resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 768Mi}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: traffic, mountPath: /traffic, readOnly: true}]
+      volumes:
+        - name: traffic
+          image: {reference: triage-traffic:test, pullPolicy: IfNotPresent}

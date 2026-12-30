@@ -15,6 +15,7 @@ web/dist-demo/
 # Complaint text and models are rebuilt from CFPB's own files, never committed.
 /data/
 /models/
+/traffic/
 /runs/
 mlruns/
 mlflow.db

@@ -22,7 +22,7 @@ The platform is the project and the classifier is only its workload. It has to s
 | Finding | Change |
 | --- | --- |
 | CFPB's archive files already hold product, issue, dates and complaint ID next to the text | No join, no third-party package. The files are frozen, so hashes make the rebuild exact |
-| The Azure subscription is limited to a few regions, and its CPU quota is not known yet | Canada Central. Quota is checked before sizes are written |
+| The Azure subscription is limited to a few regions and to 6 CPUs, and can't get more. In Canada Central its limit is above zero only for small burstable machines, which AKS does not accept for its system nodes | Spain Central, which allows one `Standard_D4s_v4` node (4 CPUs, 16 GB). That is the size of the GitHub machine the canary already runs on |
 | ingress-nginx is archived | Traefik splits the canary traffic |
 | The development machine has 8 GB of memory | No local cluster. Data and training run locally, cluster tests on GitHub runners |
 
@@ -58,7 +58,7 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 | Risky complaints not sent to a person | Any increase |
 | Slowest 5% response time | Over budget |
 
-**Canary (Argo Rollouts with Prometheus).** Checks errors, latency, escalation rate and agreement with live, after a minimum number of complaints. Expected agreement and escalation come from what the gate measured for that release. With a fixed limit, a good retrained model would be rolled back just for being different.
+**Canary (Argo Rollouts with Prometheus).** Checks errors, latency, and agreement with live on product and on whether a person is needed, after a minimum number of complaints. Both agreements are measured on the same complaints. Expected agreement comes from what was measured for that release before it gets traffic. With a fixed limit, a good retrained model would be rolled back just for being different. Details and limits: `docs/CANARY.md`.
 
 **Drift.** Evidently reports on complaint mix and confidence. CFPB labels stay hidden for one replay month. Retraining starts only when drift and a quality drop appear together. The quality drop is measured on an even sample of labeled complaints, because on real traffic the fall is only about 2 points over three years. It uses recent labeled months plus a fixed slice of old data.
 
@@ -87,6 +87,9 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 labeling takes days. Whether the Azure subscription can run AKS at all is checked before the canary is built, not at
 step 9. Steps 5 and 6 swapped numbers.
 
+**Changed in step 5.** The canary no longer compares the share of complaints that go to a person with an earlier
+month. In a simulation that would have rolled back 17% of good releases.
+
 **Checkpoint after step 3.** A simple classifier may barely get worse over time. If macro F1 falls by less than about 3 points, the owner sees the curve before step 8 is built. Limits are not adjusted to create a better story.
 
 ## Rules
@@ -99,7 +102,7 @@ step 9. Steps 5 and 6 swapped numbers.
 ## Checking it works
 
 - **Each pull request:** `uv run ruff check .`, `uv run pytest -q`, `npm test`, `npm run build`, then the gate on 50 complaints.
-- **Data:** run `uv run dvc repro --force` twice and compare `dvc.lock`; a test proves no duplicate group crosses the split.
+- **Data:** GitHub rebuilds everything from CFPB's files on another kind of computer and compares the result with `dvc.lock`; a test proves no duplicate group crosses the split.
 - **Gate:** the live release against itself passes; each of the three gate-type bad releases fails for the right reason.
 - **Canary:** in GitHub Actions, a good release reaches 100%, and each canary-type bad release returns to the old one without a manual step. Times come from cluster events.
 - **Drift:** replay across the drift period, then confirm alert, retrain, gate and promotion in order, with F1 on both all complaints and unseen templates.

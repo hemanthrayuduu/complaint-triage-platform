@@ -1,0 +1,58 @@
+# What a new release has to pass at every canary step. The counts start when the release gets its first complaint.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata: {name: enough, namespace: triage}
+spec:
+  args: [{name: release}, {name: complaints}]
+  metrics:
+    # Waits for enough complaints. A release that gets none within five minutes is rolled back.
+    - name: enough-complaints
+      interval: 5s
+      count: 60
+      consecutiveSuccessLimit: 1
+      failureLimit: -1
+      successCondition: len(result) > 0 && result[0] >= {{args.complaints}}
+      provider:
+        prometheus:
+          address: http://prometheus.triage:9090
+          query: sum(triage_sent_total{release="{{args.release}}"})
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata: {name: checks, namespace: triage}
+spec:
+  args: [{name: release}, {name: least-same-product}, {name: least-same-to-person}]
+  metrics:
+    - name: errors
+      successCondition: result[0] <= 0.02
+      provider:
+        prometheus:
+          address: http://prometheus.triage:9090
+          query: |
+            (sum(triage_requests_total{release="{{args.release}}", code=~"5.."}) or vector(0))
+            / sum(triage_requests_total{release="{{args.release}}"})
+    - name: answers-within-100-ms
+      successCondition: result[0] >= 0.95
+      provider:
+        prometheus:
+          address: http://prometheus.triage:9090
+          query: |
+            sum(triage_seconds_bucket{release="{{args.release}}", le="0.1"})
+            / sum(triage_seconds_count{release="{{args.release}}"})
+    # Both limits come from the release file. They are measured before the release gets any traffic.
+    - name: same-product-as-live
+      successCondition: result[0] >= {{args.least-same-product}}
+      provider:
+        prometheus:
+          address: http://prometheus.triage:9090
+          query: |
+            sum(triage_same_product_total{release="{{args.release}}"})
+            / sum(triage_compared_total{release="{{args.release}}"})
+    - name: same-need-for-a-person-as-live
+      successCondition: result[0] >= {{args.least-same-to-person}}
+      provider:
+        prometheus:
+          address: http://prometheus.triage:9090
+          query: |
+            sum(triage_same_to_person_total{release="{{args.release}}"})
+            / sum(triage_compared_total{release="{{args.release}}"})

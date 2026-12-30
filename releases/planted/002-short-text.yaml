@@ -1,0 +1,8 @@
+release: 002-short-text
+model: 2025-03
+threshold: 0.5
+expected:
+  against: '001'
+  same_product: 0.922
+  same_to_person: 0.884
+fault: short-text
