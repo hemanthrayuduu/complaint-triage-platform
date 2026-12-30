@@ -155,6 +155,39 @@ def release_try(
         raise typer.Exit(1)
 
 
+@release.command("simulate")
+def release_simulate(
+    file: Path, traffic: Path = Path("traffic/traffic.parquet"), out: Path = Path("reports/canary_limits.json")
+) -> None:
+    """How often would the agreement checks stop this release, and the same one with its text cut short?"""
+    import json
+
+    import numpy as np
+    import polars as pl
+
+    from triage.model.decide import Model
+    from triage.release.release import read
+    from triage.release.simulate import simulate
+
+    new = read(file)
+    live = read(Path("releases") / f"{new.expected.against}.yaml")
+    texts = pl.read_parquet(traffic)["text"]
+    old_model, new_model = Model.load(MODELS / live.model), Model.load(MODELS / new.model)
+    before = old_model.decide(texts, live.threshold)
+    results = {}
+    for name, cut in {"as it is": None, **{f"text cut to {n} characters": n for n in (200, 300, 500, 1_000)}}.items():
+        after = new_model.decide(texts.str.slice(0, cut), new.threshold)
+        same_product = np.array([a.product == b.product for a, b in zip(before, after, strict=True)])
+        same_person = np.array([a.to_person == b.to_person for a, b in zip(before, after, strict=True)])
+        results[name] = {
+            "same_product": round(float(same_product.mean()), 3),
+            "same_to_person": round(float(same_person.mean()), 3),
+            **simulate(same_product, same_person, new.expected),
+        }
+    out.write_text(json.dumps({"release": new.name, "complaints": len(texts), "ends": results}, indent=1) + "\n")
+    typer.echo(out.read_text())
+
+
 @replay.command("traffic")
 def replay_traffic(out: Path, since: str = typer.Option(...), until: str = typer.Option(...)) -> None:
     """Write the complaints that the cluster receives, in date order. They hold text, so they stay out of git."""
