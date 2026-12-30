@@ -16,7 +16,7 @@ labeling. The first 200 in random order get labeled.
 | Set | Size | What it is for | How it is chosen |
 | --- | --- | --- | --- |
 | Pool | 397,292 | Training, now and later | January 2019 to April 2026, up to 600 a month for each product, at most 3 a month with the same opening words |
-| Gold | 500 | The release gate | 55 or 56 for each product, half from 2021 and half from 2022 to 2025 |
+| Gold | 500 | Labeling by hand: do risky complaints reach a person? | 55 or 56 for each product, half from 2021 and half from 2022 to 2025 |
 | Held out | 44,665 | Checks for each product | Up to 250 a quarter for each product, one of each group of copies a quarter, CFPB's labels |
 | Replay | 156,000 | Live traffic | 3,000 a month from January 2022 to April 2026, in the real mix, copies included |
 
