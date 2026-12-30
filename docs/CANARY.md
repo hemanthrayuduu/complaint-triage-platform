@@ -30,6 +30,26 @@ A fixed limit such as 95% would roll back every good retrained model.
 **The comparison happens outside the service.** For each complaint the new release answers, the sender asks the live
 release too. A bug in the new release can't hide itself this way.
 
+## Tried on a cluster
+
+Every pull request that changes the service, the model or a release starts a throwaway Kubernetes cluster on GitHub. It
+puts release 001 live and then tries four more. Three are builds of 002 with a planted bug. These results are from
+[one run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52651429730), saved in
+`reports/canary.json`.
+
+| Release | Result | Failed check | Stopped after | Last complaint after that | Complaints it answered |
+| --- | --- | --- | --- | --- | --- |
+| Cuts text to 200 characters | Rolled back | Same need for a person: 69.9%, needs 76.8% | 49 s | 5 s | 109 |
+| Takes 0.3 s longer | Rolled back | Within 100 ms: 0%, needs 95% | 49 s | 5 s | 109 |
+| Fails one time in ten | Rolled back | Errors: 12.9%, at most 2% | 50 s | 4 s | 108 |
+| 002, a good release | Live | None | 124 s | | 1,505 |
+
+Times are measured from the complaints themselves and are exact to about 2 seconds. "Stopped after" starts at the first
+complaint the release answered.
+
+**The time depends on the traffic.** The cluster gets 40 complaints a second, so a release at 5% needs 50 seconds to
+answer 100. With less traffic it would take longer, but still about 100 complaints would be affected.
+
 ## How good are the two agreement checks?
 
 `uv run triage release simulate releases/002.yaml` plays them 2,000 times on 24,000 complaints from May to December 2025
