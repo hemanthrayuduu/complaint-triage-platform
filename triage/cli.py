@@ -2,6 +2,7 @@
 
 from importlib.metadata import version as installed_version
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -11,7 +12,14 @@ app.add_typer(data, name="data")
 replay = typer.Typer(no_args_is_help=True, help="Play the archive back in date order.")
 app.add_typer(replay, name="replay")
 
+model = typer.Typer(no_args_is_help=True, help="Train the models that releases use.")
+app.add_typer(model, name="model")
+
+release = typer.Typer(no_args_is_help=True, help="Write releases and try them on a cluster.")
+app.add_typer(release, name="release")
+
 DATA = Path("data")
+MODELS = Path("models")
 
 
 @app.callback()
@@ -47,6 +55,148 @@ def data_sets() -> None:
     from triage.data.build import sets
 
     sets(DATA / "complaints", DATA / "sets", Path("gold/complaints.csv"), Path("reports/data.json"))
+
+
+@model.command("train")
+def model_train(name: str, since: str = typer.Option(...), until: str = typer.Option(...)) -> None:
+    """Train on complaints received from SINCE up to but not including UNTIL, and save the model in models/NAME."""
+    from datetime import date
+
+    import polars as pl
+
+    from triage.model.build import train_model
+    from triage.model.training import recent_mix, training_rows
+
+    start, end = date.fromisoformat(since), date.fromisoformat(until)
+    fit, check = training_rows(pl.read_parquet(DATA / "sets/pool.parquet"), since=start, until=end)
+    mix = recent_mix(pl.read_parquet(DATA / "sets/monthly.parquet"), until=end)
+    train_model(fit, check, mix).save(MODELS / name)
+    typer.echo(f"Trained on {len(fit)} complaints. Saved in models/{name}.")
+
+
+@app.command()
+def serve(
+    folder: Path,
+    release: str = typer.Option(..., envvar="RELEASE"),
+    threshold: float = typer.Option(..., envvar="THRESHOLD"),
+    fault: str = typer.Option("", envvar="FAULT", help="A planted bug, to test the canary."),
+    host: str = "0.0.0.0",
+    port: int = 8000,
+) -> None:
+    """Answer complaints with the model in FOLDER."""
+    import uvicorn
+
+    from triage.model.decide import Model
+    from triage.serve.app import create_app
+
+    uvicorn.run(create_app(Model.load(folder), release, threshold, fault), host=host, port=port, log_level="warning")
+
+
+@release.command("new")
+def release_new(
+    name: str,
+    model: str = typer.Option(..., help="A folder in models/."),
+    live: str = typer.Option(..., help="The release it will replace."),
+    month: str = typer.Option(..., help="Real traffic to measure on, after both models' training. Such as 2025-04."),
+    threshold: float = 0.5,
+    fault: str = "",
+    folder: Path = Path("releases"),
+) -> None:
+    """Measure how often a new release should agree with the live one, and write its file."""
+    import polars as pl
+
+    from triage.model.decide import Model
+    from triage.release.expect import expected
+    from triage.release.release import Release, read, write
+
+    now = read(Path("releases") / f"{live}.yaml")
+    texts = (
+        pl.scan_parquet(DATA / "sets/replay.parquet")
+        .filter(pl.col("received").dt.strftime("%Y-%m") == month)
+        .select("text")
+        .collect()["text"]
+    )
+    old, new = (Model.load(MODELS / m) for m in (now.model, model))
+    measured = expected(live, (old, now.threshold), (new, threshold), texts)
+    path = write(Release(name, model, threshold, measured, fault or None), folder)
+    typer.echo(f"Measured on {len(texts)} complaints. Wrote {path}.")
+
+
+@release.command("try")
+def release_try(
+    files: list[Path],
+    code: str = typer.Option(..., help="The service image."),
+    models: str = typer.Option("triage-model", help="The model image without its tag."),
+    out: Path = Path("canary.json"),
+    summary: Annotated[Path | None, typer.Option(help="Also add the table to this Markdown file.")] = None,
+) -> None:
+    """Apply releases to the cluster one by one. Fails unless good ones go live and planted bad ones roll back."""
+    import json
+    from dataclasses import asdict
+
+    from triage.release.cluster import Cluster
+    from triage.release.release import read
+    from triage.release.trial import apply, table, watch
+
+    cluster, trials, wrong = Cluster(), [], []
+    for release in map(read, files):
+        apply(cluster, release, code, models)
+        trials.append(trial := watch(cluster, release))
+        typer.echo(json.dumps(asdict(trial)))
+        out.write_text(json.dumps([asdict(t) for t in trials], indent=1) + "\n")
+        if (trial.outcome == "rolled back") != bool(release.fault):
+            wrong.append(release.name)
+    typer.echo(table(trials))
+    if summary:
+        with summary.open("a") as file:
+            file.write(table(trials) + "\n")
+    if wrong:
+        typer.echo(f"These releases did not end as they should: {', '.join(wrong)}", err=True)
+        raise typer.Exit(1)
+
+
+@replay.command("traffic")
+def replay_traffic(out: Path, since: str = typer.Option(...), until: str = typer.Option(...)) -> None:
+    """Write the complaints that the cluster receives, in date order. They hold text, so they stay out of git."""
+    from datetime import date
+
+    import polars as pl
+
+    period = pl.col("received").is_between(date.fromisoformat(since), date.fromisoformat(until), closed="left")
+    rows = pl.read_parquet(DATA / "sets/replay.parquet").filter(period).sort("received", "id").select("id", "text")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    rows.write_parquet(out)
+    typer.echo(f"{len(rows)} complaints are ready to send.")
+
+
+@replay.command("send")
+def replay_send(
+    file: Path,
+    gateway: str = typer.Option(..., help="Where customers' complaints go."),
+    live: str = typer.Option(..., help="The live release, asked again to compare a new one with it."),
+    per_second: float = 40,
+    port: int = 9000,
+) -> None:
+    """Send complaints to the cluster, over and over, and publish how a new release compares with the live one."""
+    import asyncio
+    from itertools import cycle
+
+    import httpx2
+    import polars as pl
+    from prometheus_client import start_http_server
+
+    from triage.replay.send import AT_ONCE, Sender
+
+    complaints = pl.read_parquet(file).to_dicts()
+
+    async def run() -> None:
+        limits = httpx2.Limits(max_connections=AT_ONCE)
+        async with httpx2.AsyncClient(timeout=10, limits=limits) as client:
+            sender = Sender(client, gateway, live)
+            start_http_server(port, registry=sender.registry)
+            await sender.play(cycle(complaints), per_second)
+
+    asyncio.run(run())
 
 
 @replay.command("offline")

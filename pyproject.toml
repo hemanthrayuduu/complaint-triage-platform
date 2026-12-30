@@ -5,8 +5,10 @@ description = "Tests, ships, watches and retrains a classifier for consumer fina
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.120",
+    "httpx2>=2.15",
     "numpy>=2.3",
     "polars>=1.35",
+    "prometheus-client>=0.22",
     "pyyaml>=6.0",
     "scikit-learn>=1.10",
     "scipy>=1.16",
@@ -20,7 +22,6 @@ triage = "triage.cli:app"
 [dependency-groups]
 dev = [
     "dvc>=3.60",
-    "httpx2>=2.15",
     "pytest>=9.0",
     "pytest-socket>=0.7",
     "ruff>=0.14",
