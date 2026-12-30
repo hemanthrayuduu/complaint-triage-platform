@@ -54,12 +54,11 @@ def sets(complaints: Path, out: Path, gold_file: Path, report_file: Path) -> Non
     }
     out.mkdir(parents=True, exist_ok=True)
     for name, ids in chosen.items():
-        _with_text(complaints, index.filter(pl.col("id").is_in(ids.implode()))).write_parquet(out / f"{name}.parquet")
+        save(_with_text(complaints, index.filter(pl.col("id").is_in(ids.implode()))), out / f"{name}.parquet")
 
     month = pl.col("received").dt.truncate("1mo").alias("month")
-    index.group_by(month, "product").agg(pl.len().alias("count")).sort("month", "product").write_parquet(
-        out / "monthly.parquet"
-    )
+    monthly = index.group_by(month, "product").agg(pl.len().alias("count")).sort("month", "product")
+    save(monthly, out / "monthly.parquet")
     gold_file.parent.mkdir(parents=True, exist_ok=True)
     index.filter(pl.col("id").is_in(gold.implode())).sort("id").select("id", "received").write_csv(gold_file)
     counts = json.loads((complaints / "counts.json").read_text())
@@ -70,8 +69,13 @@ def _table(file: Path, out: Path) -> dict:
     table, count = read(file)
     prints = np.array([fingerprint(text) for text in table["text"]], dtype=np.uint64).reshape(-1, KEYS)
     table = table.hstack([pl.Series(name, prints[:, n]) for n, name in enumerate(_KEYS)])
-    table.sort("id").write_parquet(out / f"{_number(file):02}.parquet")
+    save(table.sort("id"), out / f"{_number(file):02}.parquet")
     return {"name": file.name, **count}
+
+
+def save(table: pl.DataFrame, path: Path) -> None:
+    """Writes the same bytes on every computer. By default the layout depends on the number of cores."""
+    table.rechunk().write_parquet(path, row_group_size=50_000)
 
 
 def _with_text(complaints: Path, chosen: pl.DataFrame) -> pl.DataFrame:

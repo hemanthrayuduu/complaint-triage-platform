@@ -5,6 +5,9 @@ May 2018 to April 2026. `uv run dvc repro` downloads them (1.2 GB), checks their
 about four minutes after the download and about 4 GB of disk. `dvc.lock` holds the hash of each result, and
 `reports/data.json` the counts.
 
+The canary workflow does the same rebuild on GitHub and stops if any hash differs. The first time, two files did: same
+rows, but laid out by the number of processor cores. The files are now written the same way on every computer.
+
 Complaint text is not committed. `gold/complaints.csv` lists the ids of the 500 complaints to label.
 
 ## The sets

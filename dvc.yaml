@@ -13,6 +13,7 @@ stages:
     deps:
       - data/raw
       - triage/data/archive.py
+      - triage/data/build.py
       - triage/data/duplicates.py
       - triage/data/products.py
     outs:

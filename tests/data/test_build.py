@@ -90,3 +90,16 @@ def test_every_month_has_its_real_count_of_each_product(folders):
     assert monthly["count"].sum() == 1_399
     assert monthly["month"].dt.day().unique().to_list() == [1]
     assert not monthly.select("month", "product").is_duplicated().any()
+
+
+def test_a_file_does_not_depend_on_how_many_cores_built_the_table(tmp_path):
+    table = pl.DataFrame({"id": range(156_000), "text": [f"letter {n % 700}" for n in range(156_000)]})
+    # Polars leaves a table in as many pieces as it had threads.
+    pieces = pl.concat([table[:140_000], table[140_000:]], rechunk=False)
+    assert pieces.n_chunks() == 2
+
+    build.save(table, tmp_path / "one.parquet")
+    build.save(pieces, tmp_path / "two.parquet")
+
+    assert (tmp_path / "one.parquet").read_bytes() == (tmp_path / "two.parquet").read_bytes()
+    assert pl.read_parquet(tmp_path / "two.parquet").equals(table)

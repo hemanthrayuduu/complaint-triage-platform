@@ -102,7 +102,7 @@ month. In a simulation that would have rolled back 17% of good releases.
 ## Checking it works
 
 - **Each pull request:** `uv run ruff check .`, `uv run pytest -q`, `npm test`, `npm run build`, then the gate on 50 complaints.
-- **Data:** run `uv run dvc repro --force` twice and compare `dvc.lock`; a test proves no duplicate group crosses the split.
+- **Data:** GitHub rebuilds everything from CFPB's files on another kind of computer and compares the result with `dvc.lock`; a test proves no duplicate group crosses the split.
 - **Gate:** the live release against itself passes; each of the three gate-type bad releases fails for the right reason.
 - **Canary:** in GitHub Actions, a good release reaches 100%, and each canary-type bad release returns to the old one without a manual step. Times come from cluster events.
 - **Drift:** replay across the drift period, then confirm alert, retrain, gate and promotion in order, with F1 on both all complaints and unseen templates.
