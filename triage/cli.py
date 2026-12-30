@@ -85,3 +85,36 @@ def replay_chart(report: Path = Path("reports/offline.json"), out: Path = Path("
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(quality_chart(json.loads(report.read_text())))
+
+
+@app.command()
+def label(port: int = 8010) -> None:
+    """Open the labeling page on this computer. Answers go to gold/labels.csv as you give them."""
+    import uvicorn
+
+    from triage.labels.app import create_app
+
+    gold, web = DATA / "sets/gold.parquet", Path("web/dist")
+    if not gold.exists():
+        typer.echo("The complaints are not built yet. Run: uv run dvc repro")
+        raise typer.Exit(1)
+    if not (web / "label.html").exists():
+        typer.echo("The page is not built yet. Run: npm --prefix web ci && npm --prefix web run build")
+        raise typer.Exit(1)
+    typer.echo(f"Open http://127.0.0.1:{port}/label.html and press Ctrl+C here when you stop.")
+    page = create_app(gold, Path("gold/labels.csv"), Path("gold/suggestions.csv"), web)
+    uvicorn.run(page, host="127.0.0.1", port=port, log_level="warning")
+
+
+@app.command()
+def suggest() -> None:
+    """Ask the AI for suggestions for the 500 complaints. Uses the Claude plan signed in on this computer."""
+    import polars as pl
+
+    from triage.labels.store import Labels
+    from triage.labels.suggest import ask_claude
+    from triage.labels.suggest import suggest as run
+
+    complaints = pl.read_parquet(DATA / "sets/gold.parquet", columns=["id", "text"]).to_dicts()
+    run(complaints, Labels(Path("gold/suggestions.csv")), ask_claude)
+    typer.echo("All complaints have a suggestion.")

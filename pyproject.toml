@@ -4,12 +4,14 @@ version = "0.1.0"
 description = "Tests, ships, watches and retrains a classifier for consumer finance complaints."
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi>=0.120",
     "numpy>=2.3",
     "polars>=1.35",
     "pyyaml>=6.0",
     "scikit-learn>=1.10",
     "scipy>=1.16",
     "typer>=0.20",
+    "uvicorn>=0.38",
 ]
 
 [project.scripts]
@@ -18,6 +20,7 @@ triage = "triage.cli:app"
 [dependency-groups]
 dev = [
     "dvc>=3.60",
+    "httpx2>=2.15",
     "pytest>=9.0",
     "pytest-socket>=0.7",
     "ruff>=0.14",
