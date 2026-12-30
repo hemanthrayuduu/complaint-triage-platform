@@ -5,6 +5,8 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 
 from triage.release.cluster import Cluster
@@ -12,15 +14,17 @@ from triage.release.manifest import manifest
 from triage.release.release import Release
 
 BASE = Path("deploy/rollout.yaml")
-SCRAPED = 6  # seconds until Prometheus has seen the last answers
+SETTLED = 12  # seconds until the last answers are given and Prometheus has seen them
 
 
 @dataclass(frozen=True)
 class Trial:
+    """Times come from the complaints the release answered, so they show what customers noticed."""
+
     release: str
     outcome: str  # "live" or "rolled back"
-    seconds_to_decide: float  # from its first traffic
-    seconds_to_roll_back: float | None  # from the decision until it gets no traffic
+    seconds_to_decide: float | None  # from its first complaint
+    seconds_to_roll_back: float | None  # from the decision to its last complaint
     highest_share: int  # percent of traffic
     answered: int
     broke: list[dict]
@@ -41,10 +45,10 @@ def watch(
     release: Release,
     before: str | None = None,
     limit: float = 600,
-    now: Callable[[], float] = time.monotonic,
+    now: Callable[[], float] = time.time,
     sleep: Callable[[float], None] = time.sleep,
 ) -> Trial:
-    begin, traffic, decided, highest = now(), None, None, 0
+    begin, highest = now(), 0
     while now() - begin < limit:
         rollout = cluster.rollout()
         status = rollout.get("status", {})
@@ -57,43 +61,42 @@ def watch(
         if status.get("currentPodHash") == before:
             sleep(1)
             continue
-        share = status.get("weights", {}).get("canary", {}).get("weight", 0)
+        share = status.get("canary", {}).get("weights", {}).get("canary", {}).get("weight", 0)
         highest = max(highest, share)
-        if share and traffic is None:
-            traffic = now()
-        if status.get("abort"):
-            decided = now() if decided is None else decided
-            if share == 0:
-                return _report(
-                    cluster, release, "rolled back", status, traffic, decided, now() - decided, highest, sleep
-                )
-        elif status.get("phase") == "Healthy" and status.get("stableRS") == status.get("currentPodHash"):
-            return _report(cluster, release, "live", status, traffic, now(), None, highest, sleep)
+        if status.get("abort") and share == 0:
+            decided = datetime.fromisoformat(status["abortedAt"]).timestamp()
+            return _report(cluster, release, "rolled back", status, begin, decided, highest, sleep)
+        if status.get("phase") == "Healthy" and status.get("stableRS") == status.get("currentPodHash"):
+            return _report(cluster, release, "live", status, begin, now(), highest, sleep)
         sleep(1)
     raise TimeoutError(f"Release {release.name} was neither live nor rolled back after {limit} seconds")
 
 
 def table(trials: list[Trial]) -> str:
     lines = [
-        "| Release | Outcome | Failed check | Decided after | Back on the old release | Complaints it answered |",
+        "| Release | Outcome | Failed check | Decided after | Last complaint after that | Complaints it answered |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for t in trials:
         broke = "; ".join(f"{b['check']}: {b['needed']}" for b in t.broke) or "none"
-        back = "" if t.seconds_to_roll_back is None else f"{t.seconds_to_roll_back:.0f} s later"
-        lines.append(f"| {t.release} | {t.outcome} | {broke} | {t.seconds_to_decide:.0f} s | {back} | {t.answered} |")
+        decided, back = (
+            "" if seconds is None else f"{seconds:.0f} s" for seconds in (t.seconds_to_decide, t.seconds_to_roll_back)
+        )
+        lines.append(f"| {t.release} | {t.outcome} | {broke} | {decided} | {back} | {t.answered} |")
     return "\n".join(lines)
 
 
-def _report(cluster, release, outcome, status, traffic, decided, back, highest, sleep) -> Trial:
-    sleep(SCRAPED)
+def _report(cluster, release, outcome, status, begin, decided, highest, sleep) -> Trial:
+    sleep(SETTLED)
+    counts = [(begin, 0.0), *cluster.answered(release.name, since=begin)]
+    rises = [when for (_, less), (when, more) in pairwise(counts) if more > less]
     return Trial(
         release=release.name,
         outcome=outcome,
-        seconds_to_decide=round(decided - (decided if traffic is None else traffic), 1),
-        seconds_to_roll_back=None if back is None else round(back, 1),
+        seconds_to_decide=round(decided - rises[0], 1) if rises else None,
+        seconds_to_roll_back=round(max(0, rises[-1] - decided), 1) if rises and outcome == "rolled back" else None,
         highest_share=highest,
-        answered=round(cluster.answered(release.name)),
+        answered=round(counts[-1][1]),
         broke=[fault for run in cluster.analysis_runs(status["currentPodHash"]) for fault in _broke(run)],
     )
 

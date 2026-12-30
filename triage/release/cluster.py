@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import time
 from urllib.parse import quote
 
 NAMESPACE = "triage"
@@ -24,11 +25,12 @@ class Cluster:
         label = f"rollouts-pod-template-hash={pod_hash}"
         return json.loads(self._kubectl("get", "analysisruns", "-l", label, "-o", "json"))["items"]
 
-    def answered(self, release: str) -> float:
-        """How many complaints a release has answered, by the sender's count."""
+    def answered(self, release: str, since: float) -> list[tuple[float, float]]:
+        """How many complaints a release had answered by the sender's count, every two seconds since a time."""
         query = quote(f'sum(triage_sent_total{{release="{release}"}})')
-        found = json.loads(self._service("prometheus:9090", f"api/v1/query?query={query}"))["data"]["result"]
-        return float(found[0]["value"][1]) if found else 0.0
+        path = f"api/v1/query_range?query={query}&start={since:.0f}&end={time.time():.0f}&step=2"
+        found = json.loads(self._service("prometheus:9090", path))["data"]["result"]
+        return [(float(when), float(count)) for when, count in found[0]["values"]] if found else []
 
     def _service(self, service: str, path: str) -> str:
         return self._kubectl("get", "--raw", f"/api/v1/namespaces/{NAMESPACE}/services/{service}/proxy/{path}")
