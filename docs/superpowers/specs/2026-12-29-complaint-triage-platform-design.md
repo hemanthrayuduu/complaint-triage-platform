@@ -61,7 +61,7 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 
 **Canary (Argo Rollouts with Prometheus).** Checks errors, latency, and agreement with live on product and on whether a person is needed, after a minimum number of complaints. Both agreements are measured on the same complaints. Expected agreement comes from what was measured for that release before it gets traffic. With a fixed limit, a good retrained model would be rolled back just for being different. Details and limits: `docs/CANARY.md`.
 
-**Drift.** Evidently reports on complaint mix and confidence. CFPB labels stay hidden for one replay month. Retraining starts only when drift and a quality drop appear together. The quality drop is measured on an even sample of labeled complaints, because on real traffic the fall is only about 2 points over three years. It uses recent labeled months plus a fixed slice of old data.
+**Drift.** Evidently reports on complaint mix and confidence. CFPB labels stay hidden for one replay month. Retraining starts only when drift and a quality drop appear together. The quality drop is measured on an even sample of labeled complaints, because a month of real traffic has only about 25 complaints of the rarest products. It uses recent labeled months plus a fixed slice of old data.
 
 **Planted bad releases (6).** Three the gate should catch: shuffled labels, one-product training, threshold too low. Three only the canary can catch: text cut short in serving, slow responses, random errors.
 
