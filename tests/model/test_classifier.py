@@ -11,6 +11,10 @@ def model():
     return train(texts, labels, *letters(200, 2))
 
 
+# Made-up names of three letters, such as "bad" and "kim".
+NAMES = [a + b + c for a in "bdfgklmnprst" for b in "aeiou" for c in "bdfgklmnprst"]
+
+
 def test_it_learns_the_products(model):
     texts, labels = letters(100, 3)
 
@@ -97,3 +101,20 @@ def test_the_mix_is_saved_with_the_model(tmp_path):
     np.testing.assert_allclose(
         Classifier.load(tmp_path).predict(texts).chances, model.predict(texts).chances, rtol=1e-5
     )
+
+
+def test_training_is_finished_so_the_order_of_the_rows_does_not_matter():
+    """Training that stops early ends somewhere else on every computer. That once cost the first release 1.7 points."""
+    texts, labels = letters(6_000, 5)
+    random = np.random.default_rng(5)
+    # Half of the labels are random and most words mean nothing, so the search is as long as on real complaints.
+    labels = [str(random.choice(list(TOPICS))) if random.random() < 0.5 else label for label in labels]
+    texts = [f"{text} {' '.join(random.choice(NAMES, 20))}" for text in texts]
+    places = random.permutation(len(texts))
+    check = letters(100, 6)
+
+    one = train(texts, labels, *check)
+    other = train([texts[n] for n in places], [labels[n] for n in places], *check)
+
+    asked = texts[:300]
+    assert np.abs(one.predict(asked).chances - other.predict(asked).chances).max() < 0.02

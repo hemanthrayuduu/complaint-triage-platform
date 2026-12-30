@@ -1,28 +1,28 @@
 {
- "run": "https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52651429730",
- "commit": "46978c2",
+ "run": "https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52813022028",
+ "commit": "58f813a",
  "complaints_per_second": 40,
  "releases": [
   {
    "release": "002-short-text",
    "outcome": "rolled back",
-   "seconds_to_decide": 49.0,
-   "seconds_to_roll_back": 5.0,
+   "seconds_to_decide": 50.0,
+   "seconds_to_roll_back": 2.0,
    "highest_share": 5,
-   "answered": 109,
+   "answered": 105,
    "broke": [
     {
      "check": "same-need-for-a-person-as-live",
-     "measured": 0.699,
-     "needed": "0.699 >= 0.7679"
+     "measured": 0.6931,
+     "needed": "0.6931 >= 0.8630"
     }
    ]
   },
   {
    "release": "002-slow",
    "outcome": "rolled back",
-   "seconds_to_decide": 49.0,
-   "seconds_to_roll_back": 5.0,
+   "seconds_to_decide": 50.0,
+   "seconds_to_roll_back": 4.0,
    "highest_share": 5,
    "answered": 109,
    "broke": [
@@ -36,25 +36,25 @@
   {
    "release": "002-errors",
    "outcome": "rolled back",
-   "seconds_to_decide": 50.0,
-   "seconds_to_roll_back": 4.0,
+   "seconds_to_decide": 51.0,
+   "seconds_to_roll_back": 5.0,
    "highest_share": 5,
-   "answered": 108,
+   "answered": 109,
    "broke": [
     {
      "check": "errors",
-     "measured": 0.1287,
-     "needed": "0.1287 <= 0.02"
+     "measured": 0.1275,
+     "needed": "0.1275 <= 0.02"
     }
    ]
   },
   {
    "release": "002",
    "outcome": "live",
-   "seconds_to_decide": 123.7,
+   "seconds_to_decide": 123.1,
    "seconds_to_roll_back": null,
    "highest_share": 50,
-   "answered": 1505,
+   "answered": 1474,
    "broke": []
   }
  ]

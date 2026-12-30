@@ -82,7 +82,7 @@ def train(
     """
     vectorizer = _vectorizer(max_features=FEATURES, min_df=2)
     counts = vectorizer.fit_transform(texts)
-    fitted = LogisticRegression(alpha=1 / 3, max_iter=300, tol=1e-3).fit(counts, labels)
+    fitted = fit(counts, labels)
     model = Classifier(
         labels=[str(c) for c in fitted.classes_],
         words=[str(w) for w in vectorizer.get_feature_names_out()],
@@ -95,6 +95,14 @@ def train(
     scores = model.scores(model.features(check_texts))
     model._temperature = _temperature(scores, [model.labels.index(x) for x in check_labels])
     return model
+
+
+def fit(features: csr_matrix, labels: Sequence[str]) -> LogisticRegression:
+    """Search until the best weights are found. A search that stops early ends somewhere else on every computer.
+
+    32-bit numbers are too coarse for the last steps, and scikit-learn stops there without a warning.
+    """
+    return LogisticRegression(alpha=1 / 3, max_iter=2_000, tol=1e-4).fit(features.astype(np.float64), labels)
 
 
 def _vectorizer(**settings) -> TfidfVectorizer:

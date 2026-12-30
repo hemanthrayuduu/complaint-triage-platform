@@ -26,30 +26,48 @@ the gate leaves this check out and says so.
 
 ## Where the limits come from
 
-They were set and committed before the gate judged its first release. A limit has to be wider than luck, and there are
-two kinds of luck. I trained the same recipe five times, each time on a random 80% of the data, to tell them apart
+They were set and committed before the gate judged its first release. A limit has to be wider than luck, so I trained
+the same recipe five times, each time on a random 80% of the data, and compared the five models
 (`scripts/gate_luck.py`):
 
-- **Which complaints are in the test.** This moves the average F1 by 0.25 points. With these limits, a release that is
-  just as good is blocked 0.1% of the time. One that is really 1.5 points worse is blocked 97% of the time.
-- **How the training turned out.** One of the five models was 1.3 points worse than the average of the others and 5 points
-  worse on personal loans, the smallest product. The gate blocks it, and should: it is a worse model, whatever the
-  reason.
+- **Which complaints are in the test.** This moves the average F1 by 0.2 points. With these limits, a release that is
+  just as good is blocked less than 0.1% of the time. One that is really 1.5 points worse is blocked 99% of the time.
+- **Which rows the model learned from.** The five models are within 0.6 points of each other.
 
 ## What it did
 
 | Release | Result | Why |
 | --- | --- | --- |
-| 002, the retrained model | May go to the canary | F1 0.785 instead of 0.729, and better on all nine products |
-| Bad on purpose: labels shuffled before training | Blocked | F1 0.023 instead of 0.785 |
-| Bad on purpose: trained on almost only credit reporting | Blocked | F1 0.150 instead of 0.785 |
-| Bad on purpose: confidence threshold 0.2 instead of 0.5 | Blocked | F1 is the same, but 16.0% of complaints get a wrong product that no person reads, instead of 9.7% |
+| 002, the retrained model | May go to the canary | F1 0.792 instead of 0.746, and better on all nine products |
+| Bad on purpose: labels shuffled before training | Blocked | F1 0.023 instead of 0.792 |
+| Bad on purpose: trained on almost only credit reporting | Blocked | F1 0.131 instead of 0.792 |
+| Bad on purpose: confidence threshold 0.2 instead of 0.5 | Blocked | F1 is the same, but 15.5% of complaints get a wrong product that no person reads, instead of 9.8% |
 
 The first two are easy to catch. The third is why the gate looks at more than F1: a threshold does not change which
 product the model names, only who checks it.
 
+These results are from [this run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52813022028), saved in `reports/gate.json`.
+
 Every pull request that touches a release, a model or the service runs all four on GitHub, and the canary only starts if
 they end this way (`.github/workflows/release.yml`).
+
+## What it found: a bug in the training
+
+On its first run on GitHub, the gate gave release 001 an F1 of 0.743. On my laptop the same release had 0.729, with the
+same data and the same code. That is more than the gate's own limit.
+
+The training stopped too early. It took 35 steps where it needs about 180, and gave no warning. Where it stopped
+depended on tiny differences in the arithmetic, so every computer got another model. Two things caused it: a loose
+tolerance, and 32-bit numbers that were too coarse for the last steps.
+
+| Release 001 | Steps | F1 | Same answers when the rows are shuffled |
+| --- | --- | --- | --- |
+| Before | 35 | 0.729 | 88% |
+| After | 178 | 0.746 | 99% |
+
+I chose the new settings by whether two row orders agree, not by the score. A test now trains twice in different orders
+and fails with the old settings. My laptop and GitHub now both give 0.746. All
+results in this repo were measured again. The limits of the gate did not change.
 
 ## What it can't see
 
