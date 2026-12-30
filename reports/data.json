@@ -1,0 +1,206 @@
+{
+ "rows": 13922145,
+ "with_text": 3515490,
+ "groups": 1427572,
+ "largest_group": 600167,
+ "share_in_groups_of_20_or_more": {
+  "2018": 0.0644,
+  "2019": 0.1009,
+  "2020": 0.1904,
+  "2021": 0.2139,
+  "2022": 0.3925,
+  "2023": 0.4494,
+  "2024": 0.5457,
+  "2025": 0.5585,
+  "2026": 0.1257
+ },
+ "sets": {
+  "pool": 396558,
+  "gold": 500,
+  "held_out": 44665,
+  "replay": 156000
+ },
+ "products_by_year": {
+  "2018": {
+   "card": 7630,
+   "checking_savings": 4588,
+   "credit_reporting": 31346,
+   "debt_collection": 16269,
+   "money_transfer": 1575,
+   "mortgage": 6238,
+   "personal_loan": 1526,
+   "student_loan": 3342,
+   "vehicle_loan": 2105
+  },
+  "2019": {
+   "card": 12526,
+   "checking_savings": 7351,
+   "credit_reporting": 58515,
+   "debt_collection": 23945,
+   "money_transfer": 2835,
+   "mortgage": 10035,
+   "personal_loan": 2425,
+   "student_loan": 4281,
+   "vehicle_loan": 2930
+  },
+  "2020": {
+   "card": 17102,
+   "checking_savings": 9530,
+   "credit_reporting": 95924,
+   "debt_collection": 25831,
+   "money_transfer": 4827,
+   "mortgage": 12467,
+   "personal_loan": 2349,
+   "student_loan": 2465,
+   "vehicle_loan": 3802
+  },
+  "2021": {
+   "card": 16607,
+   "checking_savings": 12401,
+   "credit_reporting": 109197,
+   "debt_collection": 34478,
+   "money_transfer": 7966,
+   "mortgage": 14077,
+   "personal_loan": 2388,
+   "student_loan": 2171,
+   "vehicle_loan": 4285
+  },
+  "2022": {
+   "card": 21512,
+   "checking_savings": 18032,
+   "credit_reporting": 233888,
+   "debt_collection": 31380,
+   "money_transfer": 7898,
+   "mortgage": 12289,
+   "personal_loan": 3202,
+   "student_loan": 4256,
+   "vehicle_loan": 4816
+  },
+  "2023": {
+   "card": 35539,
+   "checking_savings": 28017,
+   "credit_reporting": 348867,
+   "debt_collection": 35607,
+   "money_transfer": 8625,
+   "mortgage": 12906,
+   "personal_loan": 4318,
+   "student_loan": 6171,
+   "vehicle_loan": 7360
+  },
+  "2024": {
+   "card": 39150,
+   "checking_savings": 29485,
+   "credit_reporting": 631297,
+   "debt_collection": 70291,
+   "money_transfer": 11081,
+   "mortgage": 12280,
+   "personal_loan": 5211,
+   "student_loan": 8038,
+   "vehicle_loan": 7552
+  },
+  "2025": {
+   "card": 45338,
+   "checking_savings": 51448,
+   "credit_reporting": 913896,
+   "debt_collection": 100609,
+   "money_transfer": 66237,
+   "mortgage": 14120,
+   "personal_loan": 7805,
+   "student_loan": 10911,
+   "vehicle_loan": 11686
+  },
+  "2026": {
+   "card": 13638,
+   "checking_savings": 12996,
+   "credit_reporting": 3229,
+   "debt_collection": 26657,
+   "money_transfer": 6682,
+   "mortgage": 4792,
+   "personal_loan": 2654,
+   "student_loan": 2630,
+   "vehicle_loan": 3765
+  }
+ },
+ "files": [
+  {
+   "name": "CCDB_Export_2_May_2018_through_April_2021.zip",
+   "rows": 1041632,
+   "with_text": 439860
+  },
+  {
+   "name": "CCDB_Export_3_May_2021_through_October_2022.zip",
+   "rows": 977426,
+   "with_text": 408046
+  },
+  {
+   "name": "CCDB_Export_4_November_2022_through_August_2023.zip",
+   "rows": 987495,
+   "with_text": 388495
+  },
+  {
+   "name": "CCDB_Export_5_September_2023_through_March_2024.zip",
+   "rows": 945532,
+   "with_text": 318804
+  },
+  {
+   "name": "CCDB_Export_6_April_2024_through_July_2024.zip",
+   "rows": 839903,
+   "with_text": 276332
+  },
+  {
+   "name": "CCDB_Export_7_August_2024_through_October_2024.zip",
+   "rows": 824514,
+   "with_text": 229944
+  },
+  {
+   "name": "CCDB_Export_8_November_2024_through_December_2024.zip",
+   "rows": 591058,
+   "with_text": 154916
+  },
+  {
+   "name": "CCDB_Export_9_January_2025_through_February_2025.zip",
+   "rows": 811019,
+   "with_text": 265405
+  },
+  {
+   "name": "CCDB_Export_10_March_2025_through_April_2025.zip",
+   "rows": 803073,
+   "with_text": 210147
+  },
+  {
+   "name": "CCDB_Export_11_May_2025_through_June_2025.zip",
+   "rows": 827343,
+   "with_text": 219632
+  },
+  {
+   "name": "CCDB_Export_12_July_2025_through_August_2025.zip",
+   "rows": 968761,
+   "with_text": 234404
+  },
+  {
+   "name": "CCDB_Export_13_September_2025_through_October_2025.zip",
+   "rows": 1023636,
+   "with_text": 157821
+  },
+  {
+   "name": "CCDB_Export_14_November_2025_through_December_2025.zip",
+   "rows": 1009132,
+   "with_text": 134641
+  },
+  {
+   "name": "CCDB_Export_15_January_2026_through_February_2026.zip",
+   "rows": 1038383,
+   "with_text": 34351
+  },
+  {
+   "name": "CCDB_Export_16_March_2026.zip",
+   "rows": 614945,
+   "with_text": 21640
+  },
+  {
+   "name": "CCDB_Export_17_April_2026.zip",
+   "rows": 618293,
+   "with_text": 21052
+  }
+ ]
+}

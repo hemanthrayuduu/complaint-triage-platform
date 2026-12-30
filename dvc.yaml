@@ -1,0 +1,33 @@
+# `dvc repro` rebuilds every data set. dvc.lock holds the hash of each result.
+stages:
+  fetch:
+    cmd: triage data fetch
+    deps:
+      - triage/data/sources.py
+      - triage/data/sources.yaml
+    outs:
+      - data/raw:
+          persist: true
+  tables:
+    cmd: triage data tables
+    deps:
+      - data/raw
+      - triage/data/archive.py
+      - triage/data/duplicates.py
+      - triage/data/products.py
+    outs:
+      - data/complaints
+  sets:
+    cmd: triage data sets
+    deps:
+      - data/complaints
+      - triage/data/build.py
+      - triage/data/duplicates.py
+      - triage/data/split.py
+    outs:
+      - data/sets
+      - gold/complaints.csv:
+          cache: false
+    metrics:
+      - reports/data.json:
+          cache: false
