@@ -1,0 +1,59 @@
+# The service. `triage release manifest` fills in the images, the settings and the canary steps from a release file.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: triage
+  namespace: triage
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  # A release that never becomes ready is rolled back too.
+  progressDeadlineSeconds: 120
+  progressDeadlineAbort: true
+  selector:
+    matchLabels: {app: triage}
+  strategy:
+    canary:
+      stableService: triage-live
+      canaryService: triage-canary
+      abortScaleDownDelaySeconds: 30
+      trafficRouting:
+        traefik:
+          weightedTraefikServiceName: triage
+      steps: []
+  template:
+    metadata:
+      labels: {app: triage}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: triage
+          image: ""
+          args: [serve, /model]
+          env: []
+          ports:
+            - {name: http, containerPort: 8000}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 2
+          livenessProbe:
+            httpGet: {path: /ready, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: model, mountPath: /model, readOnly: true}
+      volumes:
+        # The model is its own image, so new code and a new model can be released separately.
+        - name: model
+          image: {reference: "", pullPolicy: IfNotPresent}
