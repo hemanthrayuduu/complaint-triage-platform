@@ -35,8 +35,8 @@ The limits come from measured luck: an equally good release is blocked 0.1% of t
 [Limits and blind spots](docs/GATE.md)
 
 The newest check asks whether risky complaints reach a person. An AI labeled 200 complaints for it, and no person has
-checked those labels. It found that about half of the risky ones reach nobody, and it now blocks the good retrained model
-too, by one complaint. The results above are from before this check.
+checked those labels. It found that about half of the risky ones reach nobody. It also showed that its own limit is too
+tight: the good retrained model passes on GitHub and is blocked on my laptop, because of one complaint.
 [What it found](docs/GATE.md#what-the-risky-check-found)
 
 Its first run also exposed a real bug: my training stopped too early, so every computer got a different model.
