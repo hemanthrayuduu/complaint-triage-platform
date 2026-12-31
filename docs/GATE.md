@@ -70,9 +70,10 @@ model's labels it is 51 of 100, and with only the complaints both call risky it 
 the rules know "victim of fraud" but not "fraudulent", "unauthorized" or "this is not my account".
 
 **Release 002 is now blocked, by one complaint.** Both releases use the same rules. Only three of the 93 changed, because
-the model was a little more or less sure of the product: two lost their reader and one gained one. By the estimate from
-the five models above, this limit would block 37% of releases that are just as good. It is too tight, but it stays as it
-is until the change is agreed, because loosening a limit right after it blocks something needs a second look.
+the model was a little more or less sure of the product: two lost their reader and one gained one. By an estimate from
+the five models above (`reports/gate_limits.json`), this limit would block 37% of releases that are just as good. It is
+too tight, but it stays as it is until the change is agreed, because loosening a limit right after it blocks something
+needs a second look.
 
 The three releases that are bad on purpose are still blocked.
 

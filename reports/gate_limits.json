@@ -23,5 +23,16 @@
    "0.015": 0.993,
    "0.02": 1.0
   }
+ },
+ "luck_of_the_risky_check": {
+  "risky": 93,
+  "no_rule_finds": 51,
+  "an_equal_release_leaves_more_unread_by_over": {
+   "0": 0.3738,
+   "1": 0.1733,
+   "2": 0.063,
+   "3": 0.0184,
+   "4": 0.0044
+  }
  }
 }
