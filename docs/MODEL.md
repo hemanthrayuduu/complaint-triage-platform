@@ -74,7 +74,8 @@ removed.
 | Hardship | 3% |
 | Person at risk | 0.2% |
 
-How many risky complaints the rules miss is not known yet. That is what the 200 hand-labeled complaints are for.
+**The rules miss more than half of the risky complaints.** They find 47 of the 105 that an AI labeled as risky. With the
+unsure ones, release 002 sends 55 of them to a person. `docs/GATE.md` says how the labels were made and what is missed.
 
 ## Choices, and what they were based on
 

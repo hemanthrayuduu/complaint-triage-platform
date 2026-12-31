@@ -67,7 +67,7 @@ def test_an_equal_release_passes_on_the_year_before_its_training_ended(project):
     assert result.exit_code == 0, result.output
     assert "300 complaints from 2021-01-01 to 2021-12-31" in result.output
     assert "Release 002 may go to the canary" in result.output
-    assert "0 of 200 complaints are labeled by hand" in result.output
+    assert "0 of 200 complaints are labeled" in result.output
 
 
 def test_a_worse_release_stops_the_command_and_the_summary_says_why(project):
@@ -91,8 +91,8 @@ def test_it_has_to_be_measured_against_the_live_release(project):
     assert "003 was measured against 001, but 002 is live" in str(result.exception)
 
 
-def test_the_risky_check_starts_when_all_hand_labels_are_there(project):
-    labels = Labels(project / "gold/labels.csv")
+def test_the_risky_check_starts_when_all_labels_are_there(project):
+    labels = Labels(project / "gold/labels-ai.csv")
     for id in range(200):
         labels.put(Label(id, None, risky=id < 40))
 

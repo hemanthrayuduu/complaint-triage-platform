@@ -2,8 +2,8 @@
 
 Ships new versions of a machine learning model to a Kubernetes cluster, and takes a bad one back with nobody touching it.
 
-The model reads complaints about banks and lenders, says which product each one is about, and sends the risky ones to a
-person. It runs on 3.5 million real complaints published by the US Consumer Financial Protection Bureau (CFPB).
+The model reads complaints about banks and lenders, says which product each one is about, and sends the ones it finds
+risky to a person. It runs on 3.5 million real complaints published by the US Consumer Financial Protection Bureau (CFPB).
 
 ## A bad release rolls itself back
 
@@ -33,6 +33,11 @@ three bad releases to test it:
 
 The limits come from measured luck: an equally good release is blocked 0.1% of the time.
 [Limits and blind spots](docs/GATE.md)
+
+The newest check asks whether risky complaints reach a person. An AI labeled 200 complaints for it, and no person has
+checked those labels. It found that about half of the risky ones reach nobody, and it now blocks the good retrained model
+too, by one complaint. The results above are from before this check.
+[What it found](docs/GATE.md#what-the-risky-check-found)
 
 Its first run also exposed a real bug: my training stopped too early, so every computer got a different model.
 [What happened](docs/GATE.md#what-it-found-a-bug-in-the-training)
@@ -69,7 +74,7 @@ Dashed lines are not built yet.
 
 ## What is next
 
-1. 200 complaints labeled by hand, so the gate can also check that risky ones reach a person
+1. Rules that miss fewer risky complaints, and a limit for that check that is wider than luck
 2. Retraining that starts by itself when quality drops
 3. A recorded run on Azure Kubernetes Service, set up with Terraform
 

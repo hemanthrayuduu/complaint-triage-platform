@@ -32,7 +32,7 @@ class Scores:
     f1: dict[str, float]
     wrong_unseen: float  # share of complaints with a wrong product that no person reads
     slow_ms: float  # 95% of answers are faster than this
-    risky: int  # complaints a person labeled as risky; 0 while there are no hand labels
+    risky: int  # complaints labeled as risky; 0 when the labels are not there
     risky_unseen: int  # those of them that no person would read
 
 
@@ -54,7 +54,7 @@ def live_before(name: str, folder: Path) -> str:
 
 
 def measure(model: Model, threshold: float, texts: Sequence[str], truth: Sequence[str], risky: Sequence[str]) -> Scores:
-    """`risky` are the texts of the complaints a person labeled as risky."""
+    """`risky` are the texts of the complaints labeled as risky."""
     seconds = []
     for text in texts[:TIMED]:
         begin = time.perf_counter()
@@ -70,7 +70,7 @@ def measure(model: Model, threshold: float, texts: Sequence[str], truth: Sequenc
 
 
 def score(truth: Sequence[str], answers: Sequence[Answer], *, slow_ms: float, risky: Sequence[Answer] = ()) -> Scores:
-    """`truth` are CFPB's products. `risky` are the answers to the complaints a person labeled as risky."""
+    """`truth` are CFPB's products. `risky` are the answers to the complaints labeled as risky."""
     f1 = f1_by_label(truth, [answer.product for answer in answers])
     wrong_unseen = sum(a.product != t and not a.to_person for t, a in zip(truth, answers, strict=True))
     return Scores(
