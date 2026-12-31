@@ -70,15 +70,17 @@ GitHub's numbers are from
 [this run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/53053935375).
 
 **The rules miss about half of the risky complaints.** This does not depend on who labeled them: with the smaller
-model's labels it is 51 of 100, and with only the complaints both call risky it is 41 of 85 (release 002, on my laptop). The main gap:
-the rules know "victim of fraud" but not "fraudulent", "unauthorized" or "this is not my account".
+model's labels it is 51 of 100, and with only the complaints both call risky it is 41 of 85 (release 002, on my
+laptop). The main gap: the rules know "victim of fraud" but not "fraudulent", "unauthorized" or "this is not my
+account".
 
 **One complaint decides whether release 002 passes.** Both releases use the same rules. On my laptop only three of the 93
-changed, because the model was a little more or less sure of the product: two lost their reader and one gained one. The
-same model trained on two computers gives 99% the same answers, and here the last 1% is enough to change the result. By an estimate from
-the five models above (`reports/gate_limits.json`), this limit would block 37% of releases that are just as good. It is
-too tight, but it stays as it is until the change is agreed, because loosening a limit right after it blocks something
-needs a second look. Until then, a pass or a block by one complaint means nothing.
+changed, because the model was a little more or less sure of the product: two lost their reader and one gained one.
+Training on GitHub instead of my laptop moves the average F1 by only 0.1 points, and here even that changes the result.
+
+By an estimate from the five models above (`reports/gate_limits.json`), this limit would block 37% of releases that are
+just as good. It is too tight, but it stays as it is until the change is agreed, because loosening a limit right after
+it blocks something needs a second look. Until then, a pass or a block by one complaint means nothing.
 
 The three releases that are bad on purpose are still blocked.
 
