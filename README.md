@@ -1,9 +1,11 @@
 # Complaint triage platform
 
-Ships new versions of a machine learning model to a Kubernetes cluster, and takes a bad one back with nobody touching it.
+Ships new versions of a machine learning model to a Kubernetes cluster, takes a bad one back, and retrains the model when
+it gets worse. Nobody has to touch it.
 
 The model reads complaints about banks and lenders, says which product each one is about, and sends the ones it finds
-risky to a person. It runs on 3.5 million real complaints published by the US Consumer Financial Protection Bureau (CFPB).
+risky to a person. It runs on 3.5 million real complaints published by the US Consumer Financial Protection Bureau
+(CFPB).
 
 ## A bad release rolls itself back
 
@@ -50,6 +52,18 @@ This is on a test set with the same number of complaints for each product, and r
 the real mix, which is mostly credit reporting, quality falls just as much, but retraining wins back less than 1 point.
 [Results and choices](docs/MODEL.md)
 
+## So it retrains itself
+
+On the first day of each month the live model is checked. If it got clearly worse because the complaints changed, a new
+model is trained and has to pass the gate and the canary. [One full
+cycle](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/53080015336) ran on a real cluster
+without anyone stepping in: F1 had fallen to 0.763, the new model had 0.781, and it was live 124 seconds after its first
+complaint.
+
+I wrote the rules down before the first run and then played them over four years. They replaced the model three times and
+kept its quality up, but they reacted late, and retraining every January would have worked just as well.
+[The rules, the results and what I would change](docs/RETRAINING.md)
+
 ## How it works
 
 ```mermaid
@@ -59,10 +73,8 @@ flowchart LR
   gate -->|passes| canary[Canary: 5%, 25%, 50%]
   canary -->|passes| live[Live]
   canary -->|fails| old[Old release]
-  live -.-> drift[Drift and quality drop] -.-> train
+  live --> watch[Monthly check] -->|worse, and complaints changed| train
 ```
-
-Dashed lines are not built yet.
 
 - **Data:** one command rebuilds every data set from CFPB's files. GitHub does the same and compares the hashes.
   [More](docs/DATA.md)
@@ -71,11 +83,12 @@ Dashed lines are not built yet.
 - **Release:** one small file names the model, the settings, and how often it should agree with the live release.
 - **Gate:** compares F1, unread mistakes and speed with the live release. It runs on every pull request.
 - **Canary:** Argo Rollouts moves the traffic, Traefik splits it, and Prometheus measures errors, speed and agreement.
+- **Monthly check:** compares quality on newly labeled complaints with the release's own score, and measures how much the
+  complaints changed.
 
 ## What is next
 
-1. Retraining that starts by itself when quality drops
-2. A recorded run on Azure Kubernetes Service, set up with Terraform
+A recorded run on Azure Kubernetes Service, set up with Terraform.
 
 ## Run it
 
@@ -88,6 +101,7 @@ uv run pytest -q
 uv run dvc repro   # 1.2 GB download, then about four minutes
 uv run triage model train 2021-12 2025-03
 uv run triage release gate releases/002.yaml
+uv run triage monitor replay   # every month from 2022 to 2026, 20 minutes
 RELEASE=002 THRESHOLD=0.5 uv run triage serve models/2025-03
 ```
 

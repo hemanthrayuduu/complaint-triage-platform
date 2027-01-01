@@ -6,9 +6,11 @@
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import numpy as np
+import polars as pl
 
 from triage.model.decide import Model
 from triage.model.scores import f1_by_label
@@ -52,6 +54,17 @@ def live_before(name: str, folder: Path) -> str:
     if not older:
         raise ValueError(f"{name} is the first release, so there is nothing to compare it with")
     return max(older)
+
+
+def known_before(until: date, sets: Path, risky: Sequence[int]) -> tuple[pl.DataFrame, pl.Series]:
+    """The complaints to judge on, and the texts of the ones with an id in `risky`.
+
+    Only what was received before the newer model was trained: the later ones are not known yet.
+    """
+    year = pl.col("received").is_between(until.replace(year=until.year - 1), until, closed="left")
+    gold = pl.read_parquet(sets / "gold.parquet").filter(pl.col("received") < until)
+    rows = pl.read_parquet(sets / "held_out.parquet").filter(year)
+    return rows, gold.filter(pl.col("id").is_in(list(risky)))["text"]
 
 
 def measure(model: Model, threshold: float, texts: Sequence[str], truth: Sequence[str], risky: Sequence[str]) -> Scores:

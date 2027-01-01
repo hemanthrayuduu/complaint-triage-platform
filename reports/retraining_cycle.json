@@ -1,0 +1,26 @@
+{
+ "run": "https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/53080015336",
+ "cycle": {
+  "today": "2023-07-01",
+  "live": "2021-12",
+  "f1": 0.762695425814177,
+  "gate_f1": 0.7954735345001591,
+  "mix_change": 0.1174253339183992,
+  "sure_change": 0.04533367295275334,
+  "verdict": "retrain",
+  "new": "2023-05",
+  "live_f1": 0.762695425814177,
+  "new_f1": 0.7809957049501137,
+  "blocked_by": [],
+  "replaced": true
+ },
+ "canary": {
+  "release": "002",
+  "outcome": "live",
+  "seconds_to_decide": 123.6,
+  "seconds_to_roll_back": null,
+  "highest_share": 50,
+  "answered": 1534,
+  "broke": []
+ }
+}

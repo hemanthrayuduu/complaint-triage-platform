@@ -1,0 +1,21 @@
+{
+ "2021-12": {
+  "f1_in_the_gate": 0.7966,
+  "complaints_in_three_months": 1786,
+  "luck_of_f1_in_three_months": 0.0111,
+  "a_drop_this_large_by_luck": 0.0025,
+  "largest_real_drop_inside_the_year": 0.0132,
+  "largest_change_by_luck": 0.006,
+  "a_change_this_large_by_luck": 0.0
+ },
+ "2025-03": {
+  "f1_in_the_gate": 0.7919,
+  "complaints_in_three_months": 2207,
+  "luck_of_f1_in_three_months": 0.0082,
+  "a_drop_this_large_by_luck": 0.0,
+  "largest_real_drop_inside_the_year": 0.0104,
+  "largest_change_by_luck": 0.0053,
+  "a_change_this_large_by_luck": 0.0
+ },
+ "an_equal_model_looks_better_by_enough": 0.035
+}

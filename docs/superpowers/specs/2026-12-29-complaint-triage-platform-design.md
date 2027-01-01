@@ -61,7 +61,7 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 
 **Canary (Argo Rollouts with Prometheus).** Checks errors, latency, and agreement with live on product and on whether a person is needed, after a minimum number of complaints. Both agreements are measured on the same complaints. Expected agreement comes from what was measured for that release before it gets traffic. With a fixed limit, a good retrained model would be rolled back just for being different. Details and limits: `docs/CANARY.md`.
 
-**Drift.** Evidently reports on complaint mix and confidence. CFPB labels stay hidden for one replay month. Retraining starts only when drift and a quality drop appear together. The quality drop is measured on an even sample of labeled complaints, because a month of real traffic has only about 25 complaints of the rarest products. It uses recent labeled months plus a fixed slice of old data.
+**Drift.** The population stability index measures changes in complaint mix and confidence. CFPB labels stay hidden for one replay month. Retraining starts only when drift and a quality drop appear together. The quality drop is measured on an even sample of labeled complaints, because a month of real traffic has only about 25 complaints of the rarest products. It uses recent labeled months plus a fixed slice of old data.
 
 **Planted bad releases (6).** Three the gate should catch: shuffled labels, one-product training, threshold too low. Three only the canary can catch: text cut short in serving, slow responses, random errors.
 
@@ -102,6 +102,9 @@ file.
 
 **Changed on December 31, step 6.** The owner agreed to wider risk rules, although people then read about half of all
 complaints instead of a third, and to a risky limit of 3 more instead of none. `docs/GATE.md` has the reasons.
+
+**Changed in step 7.** Evidently was planned for measuring drift, but its newest version does not start with the current
+pandas. The index it would have reported is five lines of code. The rules and results are in `docs/RETRAINING.md`.
 
 **Checkpoint after step 3.** A simple classifier may barely get worse over time. If macro F1 falls by less than about 3 points, the owner sees the curve before the retraining step is built. Limits are not adjusted to create a better story.
 

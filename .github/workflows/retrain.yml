@@ -1,0 +1,100 @@
+name: Retrain
+
+# Plays one month of the retraining rules (docs/RETRAINING.md) on a real cluster, and nobody steps in: check the live
+# release, train a new model, judge it, try it on real traffic. The complaints are an archive, so the day is an input.
+on:
+  workflow_dispatch:
+    inputs:
+      today:
+        description: The first day of a month. Nothing later is known to the rules.
+        default: "2023-07-01"
+  pull_request:
+    paths:
+      - .github/workflows/retrain.yml
+      - deploy/**
+      - triage/monitor/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TODAY: ${{ inputs.today || '2023-07-01' }}
+
+jobs:
+  cycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - id: key
+        env:
+          DATA: ${{ hashFiles('dvc.lock', 'triage/data/**', 'uv.lock') }}
+        run: echo "data=data-v1-$DATA" >> "$GITHUB_OUTPUT"
+      - id: data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/sets
+            traffic
+          key: ${{ steps.key.outputs.data }}
+      - if: steps.data.outputs.cache-hit != 'true'
+        name: Rebuild the data from CFPB's files and compare it with dvc.lock
+        run: |
+          uv run dvc repro --no-commit
+          git diff --exit-code -- dvc.lock gold reports
+          uv run triage replay traffic traffic/traffic.parquet --since 2025-05-01 --until 2026-01-01
+      - name: Go back to the day when only release 001 was there
+        run: |
+          mkdir live && cp releases/001.yaml live/
+          uv run triage model train 2021-12
+          uv run triage replay traffic live-traffic/traffic.parquet --since "$TODAY" --until "$(date -d "$TODAY +8 months" +%F)"
+      - id: cycle
+        name: Check the live release, and make a new one if it is needed
+        run: |
+          uv run triage monitor cycle --today "$TODAY" --releases live --out cycle.json
+          { echo '```json'; cat cycle.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.cycle.outputs.release
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: triage
+          node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+          wait: 120s
+      - if: steps.cycle.outputs.release
+        name: Start the cluster with release 001 live and real traffic
+        run: |
+          deploy/images.sh live-traffic $(sed -n 's/^model: //p' live/*.yaml | sort -u)
+          deploy/install.sh
+          uv run triage release try live/001.yaml --code triage:test --out first.json
+          kubectl apply -f deploy/cluster/sender.yaml
+          kubectl -n triage rollout status deployment/sender --timeout=120s
+      - if: steps.cycle.outputs.release
+        name: Try the new release. It goes live or rolls back by itself
+        env:
+          RELEASE: ${{ steps.cycle.outputs.release }}
+        run: uv run triage release try "live/$RELEASE.yaml" --code triage:test --out canary.json --summary "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        name: Show the state of the cluster
+        run: |
+          kubectl get pods -A -o wide
+          kubectl -n triage get rollout,analysisruns,traefikservice -o yaml | head -c 60000
+          kubectl -n triage get events --sort-by=.lastTimestamp | tail -40
+          kubectl -n triage logs -l app=triage --tail=30 --prefix || true
+          kubectl -n triage logs -l app=sender --tail=30 || true
+          kubectl -n argo-rollouts logs deployment/argo-rollouts --tail=60 || true
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cycle
+          path: |
+            cycle.json
+            canary.json
+            live/*.yaml
+          if-no-files-found: ignore
