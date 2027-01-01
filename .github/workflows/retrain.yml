@@ -68,13 +68,8 @@ jobs:
           node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
           wait: 120s
       - if: steps.cycle.outputs.release
-        name: Start the cluster with release 001 live and real traffic
-        run: |
-          deploy/images.sh live-traffic $(sed -n 's/^model: //p' live/*.yaml | sort -u)
-          deploy/install.sh
-          uv run triage release try live/001.yaml --code triage:test --out first.json
-          kubectl apply -f deploy/cluster/sender.yaml
-          kubectl -n triage rollout status deployment/sender --timeout=120s
+        name: Start the service with release 001 live and real traffic
+        run: deploy/start.sh live-traffic live
       - if: steps.cycle.outputs.release
         name: Try the new release. It goes live or rolls back by itself
         env:
@@ -82,13 +77,7 @@ jobs:
         run: uv run triage release try "live/$RELEASE.yaml" --code triage:test --out canary.json --summary "$GITHUB_STEP_SUMMARY"
       - if: failure()
         name: Show the state of the cluster
-        run: |
-          kubectl get pods -A -o wide
-          kubectl -n triage get rollout,analysisruns,traefikservice -o yaml | head -c 60000
-          kubectl -n triage get events --sort-by=.lastTimestamp | tail -40
-          kubectl -n triage logs -l app=triage --tail=30 --prefix || true
-          kubectl -n triage logs -l app=sender --tail=30 || true
-          kubectl -n argo-rollouts logs deployment/argo-rollouts --tail=60 || true
+        run: deploy/state.sh
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

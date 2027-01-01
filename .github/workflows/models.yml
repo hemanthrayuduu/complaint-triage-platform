@@ -1,0 +1,59 @@
+name: Models
+
+# Rebuilds the data and trains the models that are not there yet. Other workflows call this one and read the caches.
+on:
+  workflow_call:
+    outputs:
+      data:
+        description: The cache key of the data
+        value: ${{ jobs.models.outputs.data }}
+      models:
+        description: The cache key of the models
+        value: ${{ jobs.models.outputs.models }}
+
+permissions:
+  contents: read
+
+jobs:
+  models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      data: ${{ steps.key.outputs.data }}
+      models: ${{ steps.key.outputs.models }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      # The data only changes with its code. The models also change with the training code and the list of models.
+      - id: key
+        env:
+          DATA: ${{ hashFiles('dvc.lock', 'triage/data/**', 'uv.lock') }}
+          CODE: ${{ hashFiles('dvc.lock', 'triage/data/**', 'triage/model/**', 'uv.lock') }}
+          LIST: ${{ hashFiles('models.yaml') }}
+        run: |
+          echo "data=data-v1-$DATA" >> "$GITHUB_OUTPUT"
+          echo "code=models-v1-$CODE-" >> "$GITHUB_OUTPUT"
+          echo "models=models-v1-$CODE-$LIST" >> "$GITHUB_OUTPUT"
+      - id: data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/sets
+            traffic
+          key: ${{ steps.key.outputs.data }}
+      - if: steps.data.outputs.cache-hit != 'true'
+        name: Rebuild the data from CFPB's files and compare it with dvc.lock
+        run: |
+          uv run dvc repro --no-commit
+          git diff --exit-code -- dvc.lock gold reports
+          uv run triage replay traffic traffic/traffic.parquet --since 2025-05-01 --until 2026-01-01
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: models
+          key: ${{ steps.key.outputs.models }}
+          restore-keys: ${{ steps.key.outputs.code }}
+      - name: Train the models that are not there yet
+        run: uv run triage model train
