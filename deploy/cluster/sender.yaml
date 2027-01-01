@@ -1,4 +1,4 @@
-# Stands in for customers: sends real complaints in date order. The images are set by the workflow.
+# Stands in for customers: sends real complaints in date order. start.sh sets where the images come from.
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: sender, namespace: triage}

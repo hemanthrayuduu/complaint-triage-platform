@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
-# Builds the images and hands them to the kind cluster "triage": images.sh TRAFFIC_FOLDER MODEL...
+# Builds the images: images.sh TRAFFIC_FOLDER MODEL...
+# With REGISTRY set, they are pushed to that registry. Without it, they go straight into the kind cluster "triage".
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 traffic=$1
 shift
-docker build -q -t triage:test -f deploy/Dockerfile .
-docker build -q -t triage-traffic:test -f deploy/files.Dockerfile "$traffic"
-images=(triage:test triage-traffic:test)
+prefix=${REGISTRY:+$REGISTRY/}
+images=()
+build() {
+  docker build -q -t "$prefix$1" -f "deploy/$2" "$3"
+  images+=("$prefix$1")
+}
+
+build triage:test Dockerfile .
+build triage-traffic:test files.Dockerfile "$traffic"
 for model in "$@"; do
-  docker build -q -t "triage-model:$model" -f deploy/files.Dockerfile "models/$model"
-  images+=("triage-model:$model")
+  build "triage-model:$model" files.Dockerfile "models/$model"
 done
-kind load docker-image --name triage "${images[@]}"
+
+if [ -n "$prefix" ]; then
+  for image in "${images[@]}"; do docker push -q "$image"; done
+else
+  kind load docker-image --name triage "${images[@]}"
+fi

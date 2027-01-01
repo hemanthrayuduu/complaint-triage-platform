@@ -1,0 +1,65 @@
+# Shows the canary live. install.sh adds the dashboard from dashboard.json. Nothing here can be reached from outside the
+# cluster, so visitors don't sign in and can only look.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: grafana, namespace: triage}
+data:
+  prometheus.yaml: |
+    apiVersion: 1
+    datasources:
+      - {name: Prometheus, uid: prometheus, type: prometheus, url: "http://prometheus:9090", isDefault: true, jsonData: {timeInterval: 2s}}
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - {name: triage, type: file, options: {path: /dashboards}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana, namespace: triage}
+spec:
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata: {labels: {app: grafana}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 472, fsGroup: 472, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: grafana
+          image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+          env:
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true"}
+            - {name: GF_DASHBOARDS_MIN_REFRESH_INTERVAL, value: 2s}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES, value: "false"}
+            - {name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true"}
+          ports: [{name: web, containerPort: 3000}]
+          readinessProbe: {httpGet: {path: /api/health, port: web}, periodSeconds: 2}
+          resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 1Gi}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: settings, mountPath: /etc/grafana/provisioning}
+            - {name: dashboard, mountPath: /dashboards}
+            - {name: data, mountPath: /var/lib/grafana}
+            - {name: temporary, mountPath: /tmp}
+      volumes:
+        - name: settings
+          configMap:
+            name: grafana
+            items:
+              - {key: prometheus.yaml, path: datasources/prometheus.yaml}
+              - {key: dashboards.yaml, path: dashboards/dashboards.yaml}
+        - {name: dashboard, configMap: {name: dashboard}}
+        - {name: data, emptyDir: {}}
+        - {name: temporary, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana, namespace: triage}
+spec:
+  selector: {app: grafana}
+  ports: [{name: web, port: 3000, targetPort: web}]

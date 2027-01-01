@@ -18,6 +18,8 @@ kubectl apply --server-side -n argo-rollouts -f "$file"
 helm upgrade --install traefik oci://ghcr.io/traefik/helm/traefik --version "$traefik_chart" \
   --namespace traefik --create-namespace \
   --set service.spec.type=ClusterIP --set global.checkNewVersion=false --wait --timeout 3m
-kubectl apply -f cluster/route.yaml -f cluster/checks.yaml -f cluster/prometheus.yaml
+kubectl -n triage create configmap dashboard --from-file=cluster/dashboard.json --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f cluster/route.yaml -f cluster/checks.yaml -f cluster/prometheus.yaml -f cluster/grafana.yaml
 kubectl -n argo-rollouts rollout status deployment/argo-rollouts --timeout=180s
 kubectl -n triage rollout status deployment/prometheus --timeout=180s
+kubectl -n triage rollout status deployment/grafana --timeout=180s

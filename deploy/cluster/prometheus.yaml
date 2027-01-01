@@ -27,6 +27,10 @@ data:
         relabel_configs:
           - {source_labels: [__meta_kubernetes_pod_label_app], regex: triage|sender, action: keep}
           - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+      # Argo Rollouts reports which check of a release failed.
+      - job_name: rollouts
+        static_configs:
+          - {targets: ["argo-rollouts-metrics.argo-rollouts:8090"]}
 ---
 apiVersion: apps/v1
 kind: Deployment
