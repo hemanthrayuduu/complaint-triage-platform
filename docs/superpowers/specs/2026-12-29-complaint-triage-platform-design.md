@@ -46,16 +46,16 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 **Release.** One file, `releases/NNN.yaml`, names the model version and hash, category map, confidence threshold, risk rules, test set version and code image. MLflow stores the bundles.
 
 **Test sets**
-- *Gold, 500 complaints:* product and a risky yes/no. At any replay month the gate uses only complaints received before it, so nothing leaks from the future.
-- *Large held-out set, about 1,000 per product, CFPB labels:* for per-product checks, where 500 is too few.
+- *Gold, 200 complaints labeled by hand:* product and a risky yes/no. 500 were chosen, and the first 200 in random order are labeled. At any replay month the gate uses only complaints received before it, so nothing leaks from the future.
+- *Large held-out set, about 1,000 per product, CFPB labels:* for overall F1 and per-product checks. The labels exist already, and 200 are too few for this.
 
 **Gate, candidate against live**
 
 | Check | Blocks when |
 | --- | --- |
-| Macro F1 on gold | More than 2 points lower. On 500 complaints luck alone moves the score: a limit of 1 point would block about 24% of equally good releases, 2 points about 5% |
+| Macro F1, large set | Lower by more than luck explains. The limit comes from measuring equally good releases, and is written down before the first release is judged |
 | F1 per product, large set | Any product drops more than 3 points |
-| Risky complaints not sent to a person | Any increase |
+| Risky complaints not sent to a person, hand labels | Any increase. Reported with the number of risky complaints, because there are few |
 | Slowest 5% response time | Over budget |
 
 **Canary (Argo Rollouts with Prometheus).** Checks errors, latency, and agreement with live on product and on whether a person is needed, after a minimum number of complaints. Both agreements are measured on the same complaints. Expected agreement comes from what was measured for that release before it gets traffic. With a fixed limit, a good retrained model would be rolled back just for being different. Details and limits: `docs/CANARY.md`.
@@ -64,7 +64,7 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 
 **Planted bad releases (6).** Three the gate should catch: shuffled labels, one-product training, threshold too low. Three only the canary can catch: text cut short in serving, slow responses, random errors.
 
-**Screens (React).** Release control, complaint inbox, and one labeling page that doubles as the human queue. Grafana shows drift.
+**Screens.** One labeling page (React). Grafana shows the canary and drift. A release control screen comes last, if there is time.
 
 **Left out of version 1:** Service Bus, KEDA, Azure ML, Key Vault, LangGraph, vLLM. Nothing here needs them yet.
 
@@ -75,22 +75,27 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 | 1 | Repo, design doc, CI | Checks pass on an empty package |
 | 2 | Data build (`triage/data/`) | Two builds give identical hashes; counts match the source files |
 | 3 | Model and offline replay (`triage/model/`, `triage/replay/`) | Product, issue, risk reasons and confidence come out for one complaint; F1 is plotted from 2022 to 2025. **Checkpoint, see below** |
-| 4 | Labeling page and suggestions (`triage/labels/`, `gold/`) | The owner has confirmed 500 |
+| 4 | Labeling page and suggestions (`triage/labels/`, `gold/`) | The owner has confirmed 200 |
 | 5 | Service, cluster, canary (`triage/serve/`, `deploy/`) | Good releases go live and the three canary-type bad ones roll back in GitHub Actions |
 | 6 | Release file and gate (`triage/release/`, `releases/`) | A deliberately bad pull request is blocked and stays open as the example; the three gate-type bad releases fail |
-| 7 | Release control and inbox (`web/`) | It shows what is live, whether the canary is healthy, and what broke |
-| 8 | Drift and retraining | One cycle runs by itself on the temporary cluster |
-| 9 | Terraform and AKS run (`infra/`) | Same demo on AKS, recorded, then everything removed |
-| 10 | README, failure write-up, recorded demo site | Every number links to the run it came from |
+| 7 | Drift and retraining | One cycle runs by itself on the temporary cluster |
+| 8 | Terraform, Grafana dashboard and one AKS run (`infra/`) | Same demo on AKS, recorded, then everything removed |
+| 9 | README, failure write-up, short video | Every number links to the run it came from |
+| 10 | Only if there is time: release control screen (`web/`) | It shows what is live, whether the canary is healthy, and what broke |
 
 **Changed on December 29, after step 3.** The canary now comes before the gate, because it does not need the labels and
 labeling takes days. Whether the Azure subscription can run AKS at all is checked before the canary is built, not at
 step 9. Steps 5 and 6 swapped numbers.
 
+**Changed on December 29, after step 5 and a review of what was left.** The owner agreed to a smaller version 1: 200 labels instead
+of 500, no inbox screen, and a video instead of a demo site. The gate uses CFPB's own labels for F1, so labeling does not
+hold it up. The hand labels are for what CFPB does not record: whether a risky complaint reaches a person. The Azure run
+stays, because the development machine can't run a cluster and the video needs one.
+
 **Changed in step 5.** The canary no longer compares the share of complaints that go to a person with an earlier
 month. In a simulation that would have rolled back 17% of good releases.
 
-**Checkpoint after step 3.** A simple classifier may barely get worse over time. If macro F1 falls by less than about 3 points, the owner sees the curve before step 8 is built. Limits are not adjusted to create a better story.
+**Checkpoint after step 3.** A simple classifier may barely get worse over time. If macro F1 falls by less than about 3 points, the owner sees the curve before the retraining step is built. Limits are not adjusted to create a better story.
 
 ## Rules
 

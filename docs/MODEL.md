@@ -66,7 +66,7 @@ removed.
 | Hardship | 3% |
 | Person at risk | 0.2% |
 
-How many risky complaints the rules miss is not known yet. That is what the 500 labeled complaints are for.
+How many risky complaints the rules miss is not known yet. That is what the 200 hand-labeled complaints are for.
 
 ## Choices, and what they were based on
 
