@@ -1,0 +1,117 @@
+name: Azure
+
+# Plays the canary once on a real cluster in Azure, films it, and removes everything again. Started by hand, and every run
+# waits for the owner's approval because it costs money. docs/AZURE.md has the setup and the costs.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The student subscription has room for one cluster.
+concurrency:
+  group: azure
+
+jobs:
+  models:
+    uses: ./.github/workflows/models.yml
+
+  demo:
+    needs: models
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: azure
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_registry: triage${{ github.repository_id }}
+      REGISTRY: triage${{ github.repository_id }}.azurecr.io
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/sets
+            traffic
+          key: ${{ needs.models.outputs.data }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: models
+          key: ${{ needs.models.outputs.models }}
+          fail-on-cache-miss: true
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --no-dev
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Create the registry and the cluster
+        run: |
+          terraform -chdir=infra/cluster init -input=false -lockfile=readonly
+          terraform -chdir=infra/cluster apply -input=false -auto-approve
+      # Not earlier: GitHub's sign-in token is valid for a few minutes, and creating the cluster takes longer.
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Connect to both
+        run: |
+          az acr login --name "$TF_VAR_registry"
+          az aks get-credentials --resource-group triage-demo --name triage
+          kubectl get nodes -o wide
+      - name: Start the service with release 001 live and real traffic
+        run: deploy/start.sh traffic releases
+      - name: Try three with a planted bug, then every release after the first
+        run: >
+          uv run --no-sync --with playwright==1.66.0 scripts/record.py film
+          uv run --no-dev triage release try
+          releases/planted/002-short-text.yaml releases/planted/002-slow.yaml releases/planted/002-errors.yaml
+          $(ls releases/[0-9]*.yaml | tail -n +2)
+          --code "$REGISTRY/triage:test" --models "$REGISTRY/triage-model"
+          --out canary.json --summary "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        name: Keep the numbers behind the dashboard
+        run: kubectl -n triage exec deployment/prometheus -- tar -cz -C /data . > prometheus.tgz
+      - if: failure()
+        name: Show the state of the cluster
+        run: deploy/state.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: azure
+          path: |
+            canary.json
+            film
+            prometheus.tgz
+          if-no-files-found: ignore
+
+  # A job of its own, so that it also runs when the demo fails, hangs or is cancelled.
+  cleanup:
+    needs: demo
+    if: always() && needs.demo.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: azure-cleanup
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Remove everything, and fail if anything is left
+        run: infra/cleanup.sh

@@ -88,7 +88,7 @@ flowchart LR
 
 ## What is next
 
-A recorded run on Azure Kubernetes Service, set up with Terraform.
+A recorded run on Azure Kubernetes Service. The setup is ready, the run is not done yet. [Plan and costs](docs/AZURE.md)
 
 ## Run it
 
