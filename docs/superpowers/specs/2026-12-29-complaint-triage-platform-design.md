@@ -43,7 +43,7 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 
 **Model.** TF-IDF with logistic regression, calibrated confidence, sampled evenly by product. It predicts product and issue; only product is gated. Fraud, legal threats, hardship and low confidence go to a person.
 
-**Release.** One file, `releases/NNN.yaml`, names the model version and hash, category map, confidence threshold, risk rules, test set version and code image. MLflow stores the bundles.
+**Release.** One file, `releases/NNN.yaml`, names the model version and hash, category map, confidence threshold, risk rules, test set version and code image. `models.yaml` lists the complaints each model learns from. The data is fixed by hashes, so a model is trained again instead of stored, and MLflow is not needed.
 
 **Test sets**
 - *Gold, 200 complaints labeled by hand:* product and a risky yes/no. 500 were chosen, and the first 200 in random order are labeled. At any replay month the gate uses only complaints received before it, so nothing leaks from the future.
@@ -53,10 +53,11 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 
 | Check | Blocks when |
 | --- | --- |
-| Macro F1, large set | Lower by more than luck explains. The limit comes from measuring equally good releases, and is written down before the first release is judged |
+| Macro F1, large set | More than 1 point lower. `docs/GATE.md` has the measured luck behind the limits |
 | F1 per product, large set | Any product drops more than 3 points |
 | Risky complaints not sent to a person, hand labels | Any increase. Reported with the number of risky complaints, because there are few |
-| Slowest 5% response time | Over budget |
+| Wrong product and no person reads it, large set | More than 1 point more often. Added because a threshold that is too low does not change F1 |
+| Slowest 5% response time | Over 100 ms |
 
 **Canary (Argo Rollouts with Prometheus).** Checks errors, latency, and agreement with live on product and on whether a person is needed, after a minimum number of complaints. Both agreements are measured on the same complaints. Expected agreement comes from what was measured for that release before it gets traffic. With a fixed limit, a good retrained model would be rolled back just for being different. Details and limits: `docs/CANARY.md`.
 

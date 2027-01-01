@@ -8,6 +8,7 @@ from pathlib import Path
 from triage.data.products import PRODUCTS
 
 FIELDS = ("id", "product", "risky", "blind")
+WANTED = 200  # The page shows them in random order, so the first ones are a fair part of all 500.
 
 
 @dataclass(frozen=True)

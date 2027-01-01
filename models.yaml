@@ -1,0 +1,7 @@
+# Every model a release may use: it learns from complaints received from `since` up to but not including `until`.
+2021-12: {since: 2019-01-01, until: 2022-01-01}
+2025-03: {since: 2023-10-01, until: 2025-04-01}
+
+# Trained wrong on purpose, to test the gate.
+shuffled-labels: {since: 2023-10-01, until: 2025-04-01, plant: shuffled-labels}
+one-product: {since: 2023-10-01, until: 2025-04-01, plant: one-product}

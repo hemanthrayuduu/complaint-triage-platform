@@ -1,0 +1,27 @@
+{
+ "complaints": 8829,
+ "macro_f1_of_each_model": [
+  0.7887,
+  0.7829,
+  0.7736,
+  0.7887,
+  0.7851
+ ],
+ "personal_loan_f1_of_each_model": [
+  0.6931,
+  0.6784,
+  0.6376,
+  0.6932,
+  0.6829
+ ],
+ "luck_of_the_test": {
+  "macro_f1": 0.0025,
+  "wrong_unseen": 0.002,
+  "an_equal_release_is_blocked": 0.0008,
+  "a_release_worse_by_this_much_is_blocked": {
+   "0.01": 0.5,
+   "0.015": 0.975,
+   "0.02": 1.0
+  }
+ }
+}

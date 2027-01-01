@@ -20,6 +20,20 @@ planted three bugs to test this, on a real cluster in GitHub Actions:
 From [this run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52651429730), at 40 complaints
 a second. [How the canary decides, and what it misses](docs/CANARY.md)
 
+## A worse model never gets that far
+
+Before the canary, a gate compares each new release with the live one on 8,829 complaints with known answers. I made
+three bad releases to test it:
+
+| Release | Result | Why |
+| --- | --- | --- |
+| Trained on shuffled labels | Blocked | F1 0.02 instead of 0.79 |
+| Trained on almost only one product | Blocked | F1 0.15 instead of 0.79 |
+| Sends too few unsure answers to a person | Blocked | Same F1, but 16% wrong answers that nobody reads, instead of 10% |
+
+The limits come from measured luck: an equally good release is blocked 0.1% of the time.
+[Limits and blind spots](docs/GATE.md)
+
 ## The model gets worse with time, and retraining fixes it
 
 ![Macro F1 by quarter on an even test set. Never retrained: from 0.76 at the start of 2022 to 0.71 at the end of 2025. Retrained every January: 0.78 at the end of 2025.](docs/images/quality.svg)
@@ -31,10 +45,9 @@ reporting, the difference is smaller: about 2 points. [Results and choices](docs
 
 ```mermaid
 flowchart LR
-  data[CFPB's files] --> train[Train] --> release[Release file]
-  release -.-> gate[Gate]
-  gate -.-> canary
-  release --> canary[Canary: 5%, 25%, 50%]
+  data[CFPB's files] --> train[Train] --> gate[Gate]
+  gate -->|worse| blocked[Blocked]
+  gate -->|passes| canary[Canary: 5%, 25%, 50%]
   canary -->|passes| live[Live]
   canary -->|fails| old[Old release]
   live -.-> drift[Drift and quality drop] -.-> train
@@ -47,11 +60,12 @@ Dashed lines are not built yet.
 - **Model:** TF-IDF and logistic regression, on purpose. It trains in two minutes on a laptop, so the work is in the
   platform.
 - **Release:** one small file names the model, the settings, and how often it should agree with the live release.
+- **Gate:** compares F1, unread mistakes and speed with the live release. It runs on every pull request.
 - **Canary:** Argo Rollouts moves the traffic, Traefik splits it, and Prometheus measures errors, speed and agreement.
 
 ## What is next
 
-1. A gate that blocks a pull request with a worse model
+1. 200 complaints labeled by hand, so the gate can also check that risky ones reach a person
 2. Retraining that starts by itself when quality drops
 3. A recorded run on Azure Kubernetes Service, set up with Terraform
 
@@ -64,7 +78,8 @@ uv sync
 uv run pytest -q
 
 uv run dvc repro   # 1.2 GB download, then about four minutes
-uv run triage model train 2025-03 --since 2023-10-01 --until 2025-04-01
+uv run triage model train 2021-12 2025-03
+uv run triage release gate releases/002.yaml
 RELEASE=002 THRESHOLD=0.5 uv run triage serve models/2025-03
 ```
 
@@ -73,5 +88,5 @@ curl localhost:8000/decide -H 'content-type: application/json' \
   -d '{"id": 1, "text": "They repossessed my car although I had paid the late amount."}'
 ```
 
-The cluster only runs in GitHub Actions: see [the workflow](.github/workflows/canary.yml). Complaint text is never
+The cluster only runs in GitHub Actions: see [the workflow](.github/workflows/release.yml). Complaint text is never
 committed.
