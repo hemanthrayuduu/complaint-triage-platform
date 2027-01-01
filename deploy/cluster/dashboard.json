@@ -8,6 +8,13 @@
  "schemaVersion": 41,
  "version": 1,
  "refresh": "2s",
+ "timepicker": {
+  "refresh_intervals": [
+   "2s",
+   "5s",
+   "30s"
+  ]
+ },
  "time": {
   "from": "now-10m",
   "to": "now"
@@ -21,6 +28,7 @@
      "uid": "prometheus"
     },
     "enable": true,
+    "hide": true,
     "iconColor": "#e66767",
     "expr": "(max by (name, metric) (analysis_run_metric_phase{phase=\"Failed\"}) == 1) unless (max by (name, metric) (analysis_run_metric_phase{phase=\"Failed\"} offset 4s) == 1)",
     "step": "2s",
@@ -42,7 +50,7 @@
     "x": 0,
     "y": 0,
     "w": 17,
-    "h": 12
+    "h": 11
    },
    "targets": [
     {
@@ -178,7 +186,7 @@
     "x": 17,
     "y": 0,
     "w": 7,
-    "h": 12
+    "h": 11
    },
    "targets": [
     {
@@ -305,7 +313,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 12,
+    "y": 11,
     "w": 6,
     "h": 10
    },
@@ -326,7 +334,6 @@
      "unit": "percentunit",
      "min": 0,
      "max": 0.2,
-     "decimals": 0,
      "color": {
       "mode": "palette-classic"
      },
@@ -452,7 +459,7 @@
    },
    "gridPos": {
     "x": 6,
-    "y": 12,
+    "y": 11,
     "w": 6,
     "h": 10
    },
@@ -473,7 +480,6 @@
      "unit": "percentunit",
      "min": 0,
      "max": 1,
-     "decimals": 0,
      "color": {
       "mode": "palette-classic"
      },
@@ -591,15 +597,15 @@
   {
    "id": 5,
    "type": "timeseries",
-   "title": "Same product as live: at least 68%",
-   "description": "The limit after the first 100 complaints. It gets stricter with more complaints, and comes from the release file.",
+   "title": "Same product: at least 68%",
+   "description": "Compared with the live release. The limit after the first 100 complaints. It gets stricter with more complaints, and comes from the release file.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
    "gridPos": {
     "x": 12,
-    "y": 12,
+    "y": 11,
     "w": 6,
     "h": 10
    },
@@ -620,7 +626,6 @@
      "unit": "percentunit",
      "min": 0.5,
      "max": 1,
-     "decimals": 0,
      "color": {
       "mode": "palette-classic"
      },
@@ -738,15 +743,15 @@
   {
    "id": 6,
    "type": "timeseries",
-   "title": "Same need for a person as live: at least 88%",
-   "description": "The limit after the first 100 complaints. It gets stricter with more complaints, and comes from the release file.",
+   "title": "Same need for a person: at least 88%",
+   "description": "Compared with the live release. The limit after the first 100 complaints. It gets stricter with more complaints, and comes from the release file.",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
    },
    "gridPos": {
     "x": 18,
-    "y": 12,
+    "y": 11,
     "w": 6,
     "h": 10
    },
@@ -767,7 +772,6 @@
      "unit": "percentunit",
      "min": 0.5,
      "max": 1,
-     "decimals": 0,
      "color": {
       "mode": "palette-classic"
      },

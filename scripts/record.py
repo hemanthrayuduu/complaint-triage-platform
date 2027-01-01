@@ -28,6 +28,10 @@ def dashboard() -> Iterator[Page]:
             time.sleep(3)  # until the tunnel is open
             page.goto(f"http://localhost:{PORT}/d/canary?kiosk&theme=dark")
             page.get_by_text("Share of the complaints that each release answers").wait_for(timeout=60_000)
+            page.wait_for_timeout(5000)
+            # Without a refresh, all pictures would be the same. Better to stop here than to find out afterwards.
+            with page.expect_request("**/api/ds/query*", timeout=10_000):
+                pass
             yield page
     finally:
         tunnel.terminate()

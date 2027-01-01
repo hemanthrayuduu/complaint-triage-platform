@@ -44,11 +44,15 @@ def test_the_limits_are_the_ones_the_canary_uses():
 
     assert conditions["errors"] == f"result[0] <= {limit('Failed answers')}"
     assert conditions["answers-within-100-ms"] == f"result[0] >= {limit('Answers within 100 ms')}"
-    assert limit("Same product as live") == pytest.approx(least(expected.same_product, first), abs=0.005)
-    assert limit("Same need for a person as live") == pytest.approx(least(expected.same_to_person, first), abs=0.005)
+    assert limit("Same product") == pytest.approx(least(expected.same_product, first), abs=0.005)
+    assert limit("Same need for a person") == pytest.approx(least(expected.same_to_person, first), abs=0.005)
 
 
 def test_the_titles_say_the_limits():
     titles = [panel["title"] for panel in BOARD["panels"] if ": at " in panel["title"]]
 
     assert [int(re.search(r"(\d+)%$", t)[1]) / 100 for t in titles] == [limit(t.split(":")[0]) for t in titles]
+
+
+def test_grafana_offers_the_refresh_interval_or_it_would_silently_not_refresh():
+    assert BOARD["refresh"] in BOARD["timepicker"]["refresh_intervals"]
