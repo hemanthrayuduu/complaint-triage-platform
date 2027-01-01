@@ -16,7 +16,7 @@
   ]
  },
  "time": {
-  "from": "now-10m",
+  "from": "now-7m",
   "to": "now"
  },
  "annotations": {

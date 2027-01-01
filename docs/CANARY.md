@@ -53,6 +53,14 @@ complaint the release answered.
 **The time depends on the traffic.** The cluster gets 40 complaints a second, so a release at 5% needs 50 seconds to
 answer 100. With less traffic it would take longer, but still about 100 complaints would be affected.
 
+**A dashboard shows it live.** Every cluster gets Grafana with the traffic of each release and the four checks. This is
+[another run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/53088958256) of the same
+four releases:
+
+![Dashboard of one run. Three releases with a planted bug each get 5% of the complaints and lose them again when a check fails. Release 002 then goes from 5% to 25%, 50% and 100%.](images/dashboard.png)
+
+To film a run, start the workflow by hand with `gh workflow run release.yml -f record=true`.
+
 ## How good are the two agreement checks?
 
 `uv run triage release simulate releases/002.yaml` plays them 2,000 times on 24,000 complaints from May to December 2025

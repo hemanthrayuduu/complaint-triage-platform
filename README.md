@@ -22,6 +22,11 @@ planted three bugs to test this, on a real cluster in GitHub Actions:
 From [this run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/53077569610), at 40 complaints
 a second. [How the canary decides, and what it misses](docs/CANARY.md)
 
+![Dashboard of one run. Three releases with a planted bug each get 5% of the complaints and lose them again when a check fails. Release 002 then goes from 5% to 25%, 50% and 100%.](docs/images/dashboard.png)
+
+The same four releases in [another run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/53088958256).
+Each red line is a failed check.
+
 ## A worse model never gets that far
 
 Before the canary, a gate compares each new release with the live one on 8,829 complaints with known answers. I made
