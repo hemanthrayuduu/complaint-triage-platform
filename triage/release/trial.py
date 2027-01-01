@@ -28,6 +28,7 @@ class Trial:
     highest_share: int  # percent of traffic
     answered: int
     broke: list[dict]
+    first_answer: float | None = None  # seconds since 1970
 
 
 def apply(cluster: Cluster, release: Release, code: str, models: str) -> str | None:
@@ -98,6 +99,7 @@ def _report(cluster, release, outcome, status, begin, decided, highest, sleep) -
         highest_share=highest,
         answered=round(counts[-1][1]),
         broke=[fault for run in cluster.analysis_runs(status["currentPodHash"]) for fault in _broke(run)],
+        first_answer=rises[0] if rises else None,
     )
 
 

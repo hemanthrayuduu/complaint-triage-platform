@@ -89,6 +89,7 @@ def test_a_bad_release_is_reported_with_the_check_that_failed_and_how_long_it_to
         highest_share=5,
         answered=104,
         broke=[{"check": "same-product", "measured": 0.7912, "needed": "0.7912 >= 0.8215"}],
+        first_answer=4,
     )
 
 
@@ -110,7 +111,7 @@ def test_a_release_that_never_answered_has_no_times():
     trial = follow(Cluster(status(0), status(0, **aborted(2))))
 
     assert (trial.outcome, trial.answered) == ("rolled back", 0)
-    assert (trial.seconds_to_decide, trial.seconds_to_roll_back) == (None, None)
+    assert (trial.first_answer, trial.seconds_to_decide, trial.seconds_to_roll_back) == (None, None, None)
 
 
 def test_the_state_of_the_release_before_is_not_mistaken_for_this_one():
