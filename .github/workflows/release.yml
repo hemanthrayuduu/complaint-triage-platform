@@ -137,13 +137,7 @@ jobs:
           wait: 120s
       - name: Build the images and hand them to the cluster
         run: |
-          docker build -q -t triage:test -f deploy/Dockerfile .
-          for model in $(sed -n 's/^model: //p' releases/[0-9]*.yaml | sort -u); do
-            docker build -q -t "triage-model:$model" -f deploy/files.Dockerfile "models/$model"
-            kind load docker-image --name triage "triage-model:$model"
-          done
-          docker build -q -t triage-traffic:test -f deploy/files.Dockerfile traffic
-          kind load docker-image --name triage triage:test triage-traffic:test
+          deploy/images.sh traffic $(sed -n 's/^model: //p' releases/[0-9]*.yaml | sort -u)
       - name: Install Argo Rollouts, Traefik and Prometheus
         run: deploy/install.sh
       - name: Put release 001 live and start the traffic
