@@ -24,7 +24,7 @@ the model and its settings, and the model is its own image, so new code and a ne
 
 **What is expected comes from the release file.** Release 002 has a newer model, so it should differ from 001 sometimes.
 Before it gets any traffic, both answer a month of real complaints that neither learned from: 81.8% get the same product
-and 94.9% the same need for a person. The first number is low because one mass letter made up about a quarter of that
+and 96.0% the same need for a person. The first number is low because one mass letter made up about a quarter of that
 month. The old release often gets it wrong, and the new one gets it right.
 
 The canary allows 2 points less than that, plus three standard errors for luck. A fixed limit such as 95% would roll
@@ -37,15 +37,15 @@ release too. A bug in the new release can't hide itself this way.
 
 Every pull request that changes the service, the model or a release starts a throwaway Kubernetes cluster on GitHub. It
 puts release 001 live and then tries four more. Three are builds of 002 with a planted bug. These results are from
-[one run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52813022028), saved in
+[one run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/53077569610), saved in
 `reports/canary.json`.
 
 | Release | Result | Failed check | Stopped after | Last complaint after that | Complaints it answered |
 | --- | --- | --- | --- | --- | --- |
-| Cuts text to 200 characters | Rolled back | Same need for a person: 69.3%, needs 86.3% | 50 s | 2 s | 105 |
-| Takes 0.3 s longer | Rolled back | Within 100 ms: 0%, needs 95% | 50 s | 4 s | 109 |
-| Fails one time in ten | Rolled back | Errors: 12.8%, at most 2% | 51 s | 5 s | 109 |
-| 002, a good release | Live | None | 123 s | | 1,474 |
+| Cuts text to 200 characters | Rolled back | Same need for a person: 78.6%, needs 88.1% | 50 s | 4 s | 110 |
+| Takes 0.3 s longer | Rolled back | Within 100 ms: 0%, needs 95% | 52 s | 4 s | 112 |
+| Fails one time in ten | Rolled back | Errors: 13.5%, at most 2% | 50 s | 4 s | 109 |
+| 002, a good release | Live | None | 124 s | | 1,519 |
 
 Times are measured from the complaints themselves and are exact to about 2 seconds. "Stopped after" starts at the first
 complaint the release answered.
@@ -64,9 +64,9 @@ answer 100. With less traffic it would take longer, but still about 100 complain
 | Text cut to 200 characters | 100% |
 | Text cut to 300 characters | 100% |
 | Text cut to 500 characters | 100% |
-| Text cut to 1,000 characters | 47% |
+| Text cut to 1,000 characters | 73% |
 
-**A mild bug can get through.** A cut at 1,000 characters is missed about half of the time, because the start of a
+**A mild bug can get through.** A cut at 1,000 characters is missed about a quarter of the time, because the start of a
 complaint usually says what it is about. Tighter limits would catch more of these, and would also stop more good
 releases.
 

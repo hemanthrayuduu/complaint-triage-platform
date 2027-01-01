@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from triage.labels.store import Labels
 from triage.model.classifier import train
 from triage.model.decide import THRESHOLD
 from triage.model.recipes import recipes
@@ -47,6 +48,34 @@ def answers() -> tuple[np.ndarray, list[np.ndarray], list[np.ndarray], list[str]
         products.append(given)
         unseen.append((given != truth) & ~risky & (found["sure"].to_numpy() >= THRESHOLD))
     return truth, products, unseen, names
+
+
+def risky_luck() -> dict:
+    """How often would an equal release leave more risky complaints unread than the live one?
+
+    Only complaints that no rule finds can change: a person reads them when the model is not sure of the product. How
+    often equal models differ in that is measured on the gate's complaints, because there are too few risky ones.
+    """
+    until = recipes()["2025-03"].until
+    year = pl.col("received").is_between(until.replace(year=until.year - 1), until, closed="left")
+    test = pl.read_parquet(SETS / "held_out.parquet").filter(year)["text"]
+    no_rule = np.array([not reasons(text) for text in test])
+    sure = [pl.read_parquet(ANSWERS / f"{n}.parquet")["sure"].to_numpy()[no_rule] >= THRESHOLD for n in range(MODELS)]
+    labels = Labels(Path("gold/labels-ai.csv")).all()
+    gold = pl.read_parquet(SETS / "gold.parquet").filter(pl.col("received") < until)
+    risky = gold.filter(pl.col("id").is_in([id for id, label in labels.items() if label.risky]))["text"]
+    missed, random, more = sum(not reasons(text) for text in risky), np.random.default_rng(0), []
+    for a, b in permutations(range(MODELS), 2):
+        lost, won = (sure[b] & ~sure[a]).mean(), (sure[a] & ~sure[b]).mean()
+        drawn = random.multinomial(missed, [lost, won, 1 - lost - won], 20_000)
+        more.append(drawn[:, 0] - drawn[:, 1])
+    return {
+        "risky": len(risky),
+        "no_rule_finds": missed,
+        "an_equal_release_leaves_more_unread_by_over": {
+            str(n): round(float((np.concatenate(more) > n).mean()), 4) for n in range(5)
+        },
+    }
 
 
 def main() -> None:
@@ -86,6 +115,7 @@ def main() -> None:
                 str(worse): round(float((lost + worse > MOST_F1_LOST).mean()), 3) for worse in (0.01, 0.015, 0.02)
             },
         },
+        "luck_of_the_risky_check": risky_luck(),
     }
     Path("reports/gate_limits.json").write_text(json.dumps(report, indent=1) + "\n")
     print(json.dumps(report, indent=1))

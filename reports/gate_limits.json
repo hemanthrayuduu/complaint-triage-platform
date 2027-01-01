@@ -16,12 +16,23 @@
  ],
  "luck_of_the_test": {
   "macro_f1": 0.0021,
-  "wrong_unseen": 0.0017,
+  "wrong_unseen": 0.0015,
   "an_equal_release_is_blocked": 0.0,
   "a_release_worse_by_this_much_is_blocked": {
    "0.01": 0.5,
    "0.015": 0.993,
    "0.02": 1.0
+  }
+ },
+ "luck_of_the_risky_check": {
+  "risky": 93,
+  "no_rule_finds": 32,
+  "an_equal_release_leaves_more_unread_by_over": {
+   "0": 0.3309,
+   "1": 0.1113,
+   "2": 0.0271,
+   "3": 0.005,
+   "4": 0.0007
   }
  }
 }

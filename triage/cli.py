@@ -151,11 +151,11 @@ def release_gate(
     from triage.release.release import read
 
     known, folder = recipes(), Path("releases")
-    labels = Labels(Path("gold/labels.csv")).all()
+    labels = Labels(Path("gold/labels-ai.csv")).all()
     if ready := len(labels) >= WANTED:
         risky_ids = [id for id, label in labels.items() if label.risky]
     else:
-        typer.echo(f"The risky check is left out: {len(labels)} of {WANTED} complaints are labeled by hand.")
+        typer.echo(f"The risky check is left out: {len(labels)} of {WANTED} complaints are labeled.")
 
     @cache
     def measured(model: str, threshold: float, until):

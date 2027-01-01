@@ -9,7 +9,7 @@ The platform is the project and the classifier is only its workload. It has to s
 **Owner's choices**
 - Scope: phases 1-4 plus 7. The drafting agent (6), GPU model (5) and second cloud (8) get their own plans later.
 - Cluster: free temporary cluster in GitHub Actions for every pull request, real AKS only for short recorded runs.
-- Test labels: AI suggests, the owner confirms.
+- Test labels: AI suggests, the owner confirms. Changed on December 31: an AI makes them, see the end of this page.
 
 **Finished when**
 1. A bad pull request is blocked by the gate.
@@ -46,7 +46,7 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 **Release.** One file, `releases/NNN.yaml`, names the model version and hash, category map, confidence threshold, risk rules, test set version and code image. `models.yaml` lists the complaints each model learns from. The data is fixed by hashes, so a model is trained again instead of stored, and MLflow is not needed.
 
 **Test sets**
-- *Gold, 200 complaints labeled by hand:* product and a risky yes/no. 500 were chosen, and the first 200 in random order are labeled. At any replay month the gate uses only complaints received before it, so nothing leaks from the future.
+- *Gold, 200 complaints labeled by an AI:* product and a risky yes/no. 500 were chosen, and the first 200 in random order are labeled. At any replay month the gate uses only complaints received before it, so nothing leaks from the future.
 - *Large held-out set, about 1,000 per product, CFPB labels:* for overall F1 and per-product checks. The labels exist already, and 200 are too few for this.
 
 **Gate, candidate against live**
@@ -55,7 +55,7 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 | --- | --- |
 | Macro F1, large set | More than 1 point lower. `docs/GATE.md` has the measured luck behind the limits |
 | F1 per product, large set | Any product drops more than 3 points |
-| Risky complaints not sent to a person, hand labels | Any increase. Reported with the number of risky complaints, because there are few |
+| Risky complaints not sent to a person, AI labels | More than 3 more (first: any increase). Reported with the number of risky complaints, because there are few |
 | Wrong product and no person reads it, large set | More than 1 point more often. Added because a threshold that is too low does not change F1 |
 | Slowest 5% response time | Over 100 ms |
 
@@ -76,7 +76,7 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 | 1 | Repo, design doc, CI | Checks pass on an empty package |
 | 2 | Data build (`triage/data/`) | Two builds give identical hashes; counts match the source files |
 | 3 | Model and offline replay (`triage/model/`, `triage/replay/`) | Product, issue, risk reasons and confidence come out for one complaint; F1 is plotted from 2022 to 2025. **Checkpoint, see below** |
-| 4 | Labeling page and suggestions (`triage/labels/`, `gold/`) | The owner has confirmed 200 |
+| 4 | Labeling page and suggestions (`triage/labels/`, `gold/`) | 200 are labeled |
 | 5 | Service, cluster, canary (`triage/serve/`, `deploy/`) | Good releases go live and the three canary-type bad ones roll back in GitHub Actions |
 | 6 | Release file and gate (`triage/release/`, `releases/`) | A deliberately bad pull request is blocked and stays open as the example; the three gate-type bad releases fail |
 | 7 | Drift and retraining | One cycle runs by itself on the temporary cluster |
@@ -90,11 +90,18 @@ step 9. Steps 5 and 6 swapped numbers.
 
 **Changed on December 29, after step 5 and a review of what was left.** The owner agreed to a smaller version 1: 200 labels instead
 of 500, no inbox screen, and a video instead of a demo site. The gate uses CFPB's own labels for F1, so labeling does not
-hold it up. The hand labels are for what CFPB does not record: whether a risky complaint reaches a person. The Azure run
+hold it up. The labels are for what CFPB does not record: whether a risky complaint reaches a person. The Azure run
 stays, because the development machine can't run a cluster and the video needs one.
 
 **Changed in step 5.** The canary no longer compares the share of complaints that go to a person with an earlier
 month. In a simulation that would have rolled back 17% of good releases.
+
+**Changed on December 31, step 4.** The owner chose to have an AI make all 200 labels. No person has checked them, and every
+page that uses them says so. The labeling page stays for anyone who wants to check them; its answers go to a separate
+file.
+
+**Changed on December 31, step 6.** The owner agreed to wider risk rules, although people then read about half of all
+complaints instead of a third, and to a risky limit of 3 more instead of none. `docs/GATE.md` has the reasons.
 
 **Checkpoint after step 3.** A simple classifier may barely get worse over time. If macro F1 falls by less than about 3 points, the owner sees the curve before the retraining step is built. Limits are not adjusted to create a better story.
 

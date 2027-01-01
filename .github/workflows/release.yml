@@ -6,7 +6,7 @@ on:
   pull_request:
     paths: &paths
       - deploy/**
-      - gold/labels.csv
+      - gold/labels-ai.csv
       - releases/**
       - triage/**
       - models.yaml
