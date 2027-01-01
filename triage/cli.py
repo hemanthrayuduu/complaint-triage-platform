@@ -379,38 +379,17 @@ def monitor_replay(out: Path = Path("reports/retraining.json")) -> None:
 
     import polars as pl
 
-    from triage.labels.store import Labels
-    from triage.model.build import train_model
     from triage.model.decide import THRESHOLD, Model
-    from triage.model.training import recent_mix, training_rows
-    from triage.monitor.cycle import model_name, play
-    from triage.monitor.rules import LEARN_FROM, months_later
+    from triage.monitor.cycle import play
     from triage.monitor.watch import answer
-    from triage.release.gate import checks, known_before, measure
+    from triage.monitor.workshop import Workshop, model_name
     from triage.replay.curve import by_period
 
     sets, start = DATA / "sets", date(2022, 1, 1)
-    even, traffic, pool, monthly = (
-        pl.read_parquet(sets / f"{name}.parquet") for name in ("held_out", "replay", "pool", "monthly")
-    )
-    risky_ids = [id for id, label in Labels(Path("gold/labels-ai.csv")).all().items() if label.risky]
-
-    def train(until: date) -> Model:
-        folder = MODELS / model_name(until)
-        if not folder.exists():
-            fit, check = training_rows(pool, since=months_later(until, -LEARN_FROM), until=until)
-            typer.echo(f"Training {folder} on {len(fit)} complaints.")
-            part = folder.with_suffix(".part")
-            train_model(fit, check, recent_mix(monthly, until=until)).save(part)
-            part.rename(folder)
-        return Model.load(folder)
-
-    def judge(live: Model, new: Model, until: date) -> list:
-        rows, risky = known_before(until, sets, risky_ids)
-        return checks(*(measure(one, THRESHOLD, rows["text"], rows["product"], risky) for one in (live, new)))
-
+    even, traffic = (pl.read_parquet(sets / f"{name}.parquet") for name in ("held_out", "replay"))
     first = Model.load(MODELS / model_name(start))
-    months, served = play(first, start, last=date(2026, 5, 1), even=even, traffic=traffic, train=train, judge=judge)
+    shop = Workshop(sets, MODELS, Path("gold/labels-ai.csv"), typer.echo)
+    months, served = play(first, start, last=date(2026, 5, 1), even=even, traffic=traffic, shop=shop)
     quality = {}
     for name, rows in (("even", even), ("traffic", traffic)):
         never = answer(first, THRESHOLD, rows.filter(pl.col("received") >= start))
@@ -420,3 +399,58 @@ def monitor_replay(out: Path = Path("reports/retraining.json")) -> None:
     out.write_text(json.dumps({"months": months, "quality": quality}, indent=1) + "\n")
     for month in months:
         typer.echo(" ".join(f"{k}={round(v, 3) if isinstance(v, float) else v}" for k, v in month.items()))
+
+
+@monitor.command("cycle")
+def monitor_cycle(
+    today: Annotated[str, typer.Option(help="The first day of a month. Nothing later than this is used.")],
+    releases: Annotated[Path, typer.Option(help="A folder with the live release. A new one is written there.")],
+    out: Path = Path("cycle.json"),
+) -> None:
+    """Check the live release, and if it needs a new model, train it, judge it and write its release file.
+
+    Fails when a person has to look. The canary is the next step, on a cluster.
+    """
+    import json
+    import os
+    from datetime import date
+
+    import polars as pl
+
+    from triage.model.decide import THRESHOLD, Model
+    from triage.model.recipes import recipes
+    from triage.monitor.cycle import Live, attempt, check
+    from triage.monitor.rules import LEARN_FROM, months_later
+    from triage.monitor.workshop import Workshop
+    from triage.release.expect import expected
+    from triage.release.release import Release, read, write
+
+    day = date.fromisoformat(today)
+    now = read(max(releases.glob("[0-9]*.yaml")))
+    even, traffic = (
+        pl.read_parquet(DATA / f"sets/{name}.parquet").filter(pl.col("received") < day)
+        for name in ("held_out", "replay")
+    )
+    live = Live(Model.load(MODELS / now.model), recipes()[now.model].until, even, traffic)
+    found = check(live, day)
+    if found["verdict"] == "retrain":
+        result, new = attempt(
+            live, day, even, traffic, Workshop(DATA / "sets", MODELS, Path("gold/labels-ai.csv"), typer.echo)
+        )
+        found |= result
+        if result["replaced"]:
+            name = f"{int(now.name) + 1:03}"
+            unseen = traffic.filter(pl.col("received") >= new.until)["text"]
+            measured = expected(now.name, (live.model, now.threshold), (new.model, THRESHOLD), unseen)
+            write(Release(name, new.name, THRESHOLD, measured), releases)
+            if new.name not in recipes():
+                with Path("models.yaml").open("a") as file:
+                    file.write(f"{new.name}: {{since: {months_later(new.until, -LEARN_FROM)}, until: {new.until}}}\n")
+            if output := os.environ.get("GITHUB_OUTPUT"):
+                with Path(output).open("a") as file:
+                    file.write(f"release={name}\n")
+    out.write_text(json.dumps(found, indent=1) + "\n")
+    typer.echo(out.read_text())
+    if found["verdict"] == "tell a person":
+        typer.echo("A person has to look: quality fell, but the complaints did not change.", err=True)
+        raise typer.Exit(1)

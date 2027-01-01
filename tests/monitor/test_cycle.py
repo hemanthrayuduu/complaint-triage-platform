@@ -4,7 +4,8 @@ import polars as pl
 import pytest
 
 from triage.model.decide import Decision
-from triage.monitor.cycle import model_name, play
+from triage.monitor.cycle import play
+from triage.monitor.workshop import model_name
 from triage.release.gate import Check
 
 START, END = date(2021, 1, 1), date(2023, 9, 1)
@@ -34,6 +35,14 @@ def rows():
     return frame.with_columns(text=pl.format("{} {} {}", "received", "n", "product")).drop("n")
 
 
+class Shop:
+    def __init__(self, train, passed: bool) -> None:
+        self.train, self.passed = train, passed
+
+    def judge(self, live, new, until):
+        return [Check("F1", "", "", "", self.passed)]
+
+
 def _play(rows, train, passed=True, live=None):
     return play(
         live or Fake(date(2022, 6, 1)),
@@ -41,8 +50,7 @@ def _play(rows, train, passed=True, live=None):
         last=date(2023, 8, 1),
         even=rows,
         traffic=rows,
-        train=train,
-        judge=lambda live, new, until: [Check("F1", "", "", "", passed)],
+        shop=Shop(train, passed),
     )
 
 
