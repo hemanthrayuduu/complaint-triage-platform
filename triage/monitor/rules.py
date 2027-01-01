@@ -11,6 +11,7 @@ LABELS_LATE = 1  # months until the right product of a complaint is known
 MOST_F1_LOST = 0.03  # compared with the release's own score in the gate
 CHANGED = 0.1  # above this a stability index counts as a change
 LEAST_GAIN = 0.01  # a new model has to beat the live one by this much
+LEARN_FROM = 18  # months of labeled complaints for a new model
 WAIT = 3  # months until the next try after a new model was not good enough
 
 
