@@ -9,7 +9,7 @@ For one complaint the model answers four things:
 | Issue, such as "Struggling to pay mortgage" | One smaller model for each product, on the same words |
 | Why a person must read it | Word rules for fraud, legal threats, hardship and a person at risk, or a confidence under 0.5 |
 
-It trains in about two minutes on a laptop. A saved model is about 9 MB of word lists and arrays, with no pickle, so
+It trains in under three minutes on a laptop. A saved model is about 9 MB of word lists and arrays, with no pickle, so
 loading one can't run code. One complaint takes about 1 ms.
 
 ## Does it get worse over time?
@@ -19,26 +19,34 @@ macro F1 against CFPB's own labels, averaged over quarters, from `reports/offlin
 
 | | 2022 | 2023 | 2024 | 2025 | Change |
 | --- | --- | --- | --- | --- | --- |
-| Even test set, same number of each product | 0.760 | 0.742 | 0.732 | 0.720 | -4.0 points |
-| Real traffic | 0.710 | 0.708 | 0.689 | 0.689 | -2.1 points |
+| Even test set, same number of each product | 0.780 | 0.763 | 0.748 | 0.739 | -4.1 points |
+| Real traffic | 0.746 | 0.734 | 0.714 | 0.707 | -3.9 points |
 
-![Macro F1 by quarter on the even test set. Never retrained: 0.76 at the start of 2022, 0.71 at the end of 2025. Retrained every January: 0.78 at the end of 2025.](images/quality.svg)
+![Macro F1 by quarter on the even test set. Never retrained: 0.78 at the start of 2022, 0.72 at the end of 2025. Retrained every January: 0.78 at the end of 2025.](images/quality.svg)
 
 ## Does retraining help?
 
-Yes. These are April to December 2025, months no model was trained on.
+On the even test set, yes. On real traffic, hardly. These are April to December 2025, months no model was trained on.
 
 | Trained until | Even test set | Real traffic |
 | --- | --- | --- |
-| December 2021 | 0.719 | 0.688 |
-| December 2022 | 0.752 | 0.705 |
-| December 2023 | 0.779 | 0.704 |
-| December 2024 | 0.790 | 0.707 |
-| March 2025 | 0.791 | 0.708 |
+| December 2021 | 0.740 | 0.704 |
+| December 2022 | 0.754 | 0.708 |
+| December 2023 | 0.778 | 0.702 |
+| December 2024 | 0.787 | 0.708 |
+| March 2025 | 0.791 | 0.711 |
 
-On real traffic the gain is about 2 points, and most of it comes from the first retraining. The fall there is small
-enough to be hidden by the noise of a single month, so the alert that starts retraining has to watch an even sample of
-labeled complaints.
+On the even test set the newest model is 5 points better than the oldest. On real traffic it is 0.7 points better, which
+could be luck: some products have only about 200 complaints there. What is certain on real traffic is smaller and
+simpler: the newest model names the right product 0.8 points more often (87.1% instead of 86.3%), and 0.6 points fewer
+complaints get a wrong product that no person reads.
+
+A single month of real traffic has too few complaints of the rare products to show a fall, so the alert that starts
+retraining has to watch an even sample of labeled complaints.
+
+**These numbers were corrected on December 30.** Training used to stop after 35 of the roughly 180 steps it needs. The
+old model was undertrained, so retraining looked better than it is: 7 points on the even test set and 2 on real traffic.
+[How the gate exposed it](GATE.md#what-it-found-a-bug-in-the-training)
 
 The complaints did change over these years. For example, "Repossession" did not exist as a vehicle loan issue before
 2022, and 26% of vehicle loan complaints since 2024 carry it. How much each change adds to the fall was not measured.
@@ -47,22 +55,22 @@ The complaints did change over these years. For example, "Repossession" did not 
 
 Measured on April to December 2025 with the model trained until March 2025.
 
-**Issue: a hint, not a decision.** On real traffic it is right 53% of the time. Always giving the most common issue of
+**Issue: a hint, not a decision.** On real traffic it is right 52% of the time. Always giving the most common issue of
 the predicted product is right 44% of the time. When the product is right, the issue is right 59% of the time. CFPB's
 issue names overlap a lot, and people pick them themselves on the form. The issue is shown to the person who handles
 the complaint. Nothing is routed or blocked on it.
 
-**Confidence: about 3 points too low.** On real traffic the model says 84% on average and is right 87% of the time. On
+**Confidence: about 2 points too low.** On real traffic the model says 85% on average and is right 87% of the time. On
 the even test set the two are equal, 79%. A second correction for the real mix was tried and did not help, so it was
 removed.
 
-**A person reads 37% of real complaints.**
+**A person reads 35% of real complaints.**
 
 | Reason (one complaint can have several) | Real traffic |
 | --- | --- |
 | Fraud | 23% |
 | Legal threat | 9% |
-| Not sure | 8% |
+| Not sure | 6% |
 | Hardship | 3% |
 | Person at risk | 0.2% |
 
@@ -70,7 +78,8 @@ How many risky complaints the rules miss is not known yet. That is what the 200 
 
 ## Choices, and what they were based on
 
-Both were made on July to December 2021, before the replay starts.
+Both were made on July to December 2021, before the replay starts. They were made before the training was fixed and were
+not repeated, so the scores in these two tables are from unfinished models.
 
 **How much the real mix counts.** Training is even across products, but most real complaints are about credit reporting.
 Without a correction, a small share of misfiled credit complaints swamps a small product.

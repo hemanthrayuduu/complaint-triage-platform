@@ -7,7 +7,8 @@ from pathlib import Path
 
 import numpy as np
 from scipy.sparse import csr_matrix
-from sklearn.linear_model import LogisticRegression
+
+from triage.model.classifier import fit
 
 FEATURES = 30_000
 FEWEST = 50  # complaints needed to learn an issue
@@ -56,7 +57,7 @@ def train_issues(features: csr_matrix, products: Sequence[str], issues: Sequence
         if len(kept) == 1:
             weight, start = np.zeros((1, len(columns))), np.zeros(1)
         else:
-            fitted = LogisticRegression(alpha=1 / 3, max_iter=300, tol=1e-3).fit(features[rows], issues[rows])
+            fitted = fit(features[rows], issues[rows])
             kept, weight, start = list(fitted.classes_), fitted.coef_, fitted.intercept_
             if len(kept) == 2:  # one row stands for both
                 weight, start = np.vstack([-weight, weight]) / 2, np.concatenate([-start, start]) / 2

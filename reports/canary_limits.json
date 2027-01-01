@@ -3,37 +3,37 @@
  "complaints": 24000,
  "ends": {
   "as it is": {
-   "same_product": 0.925,
-   "same_to_person": 0.941,
-   "live": 0.999,
-   "rolled back at 5%": 0.001
+   "same_product": 0.909,
+   "same_to_person": 0.94,
+   "live": 0.996,
+   "rolled back at 25%": 0.001,
+   "rolled back at 5%": 0.003
   },
   "text cut to 200 characters": {
-   "same_product": 0.846,
-   "same_to_person": 0.691,
-   "rolled back at 25%": 0.042,
-   "rolled back at 5%": 0.958
+   "same_product": 0.864,
+   "same_to_person": 0.701,
+   "rolled back at 5%": 1.0
   },
   "text cut to 300 characters": {
-   "same_product": 0.882,
-   "same_to_person": 0.78,
-   "rolled back at 25%": 0.6505,
-   "rolled back at 5%": 0.324,
-   "rolled back at 50%": 0.0255
+   "same_product": 0.876,
+   "same_to_person": 0.781,
+   "rolled back at 25%": 0.013,
+   "rolled back at 5%": 0.987
   },
   "text cut to 500 characters": {
-   "same_product": 0.898,
-   "same_to_person": 0.855,
-   "live": 0.9345,
-   "rolled back at 25%": 0.0215,
-   "rolled back at 5%": 0.014,
-   "rolled back at 50%": 0.03
+   "same_product": 0.888,
+   "same_to_person": 0.853,
+   "rolled back at 25%": 0.399,
+   "rolled back at 5%": 0.596,
+   "rolled back at 50%": 0.005
   },
   "text cut to 1000 characters": {
-   "same_product": 0.917,
+   "same_product": 0.904,
    "same_to_person": 0.908,
-   "live": 0.998,
-   "rolled back at 5%": 0.002
+   "live": 0.53,
+   "rolled back at 25%": 0.205,
+   "rolled back at 5%": 0.0705,
+   "rolled back at 50%": 0.1945
   }
  }
 }
