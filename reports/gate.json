@@ -1,6 +1,6 @@
 {
- "run": "https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52813022028",
- "commit": "58f813a",
+ "run": "https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/53077569610",
+ "commit": "88c93af",
  "releases": [
   {
    "release": "002",
@@ -9,84 +9,91 @@
     {
      "name": "F1, average of the products",
      "live": "0.746",
-     "new": "0.792",
+     "new": "0.791",
      "needed": "at least 0.736",
      "passed": true
     },
     {
      "name": "F1, card",
-     "live": "0.725",
+     "live": "0.726",
      "new": "0.748",
-     "needed": "at least 0.695",
+     "needed": "at least 0.696",
      "passed": true
     },
     {
      "name": "F1, checking_savings",
-     "live": "0.733",
-     "new": "0.760",
-     "needed": "at least 0.703",
+     "live": "0.734",
+     "new": "0.761",
+     "needed": "at least 0.704",
      "passed": true
     },
     {
      "name": "F1, credit_reporting",
-     "live": "0.685",
+     "live": "0.686",
      "new": "0.732",
-     "needed": "at least 0.655",
+     "needed": "at least 0.656",
      "passed": true
     },
     {
      "name": "F1, debt_collection",
-     "live": "0.679",
-     "new": "0.731",
-     "needed": "at least 0.649",
+     "live": "0.678",
+     "new": "0.729",
+     "needed": "at least 0.648",
      "passed": true
     },
     {
      "name": "F1, money_transfer",
-     "live": "0.742",
-     "new": "0.759",
-     "needed": "at least 0.712",
+     "live": "0.743",
+     "new": "0.758",
+     "needed": "at least 0.713",
      "passed": true
     },
     {
      "name": "F1, mortgage",
-     "live": "0.903",
-     "new": "0.928",
-     "needed": "at least 0.873",
+     "live": "0.901",
+     "new": "0.932",
+     "needed": "at least 0.871",
      "passed": true
     },
     {
      "name": "F1, personal_loan",
-     "live": "0.615",
-     "new": "0.706",
-     "needed": "at least 0.585",
+     "live": "0.612",
+     "new": "0.703",
+     "needed": "at least 0.582",
      "passed": true
     },
     {
      "name": "F1, student_loan",
-     "live": "0.874",
+     "live": "0.873",
      "new": "0.937",
-     "needed": "at least 0.844",
+     "needed": "at least 0.843",
      "passed": true
     },
     {
      "name": "F1, vehicle_loan",
-     "live": "0.758",
-     "new": "0.825",
-     "needed": "at least 0.728",
+     "live": "0.759",
+     "new": "0.822",
+     "needed": "at least 0.729",
      "passed": true
     },
     {
      "name": "Wrong product and no person reads it",
-     "live": "11.9%",
-     "new": "9.8%",
-     "needed": "at most 12.9%",
+     "live": "9.2%",
+     "new": "7.5%",
+     "needed": "at most 10.2%",
+     "passed": true
+    },
+    {
+     "name": "Risky and no person reads it",
+     "live": "28 of 93",
+     "new": "28 of 93",
+     "needed": "at most 31",
      "passed": true
     },
     {
      "name": "Slowest 5% of answers",
-     "live": "4 ms",
-     "new": "4 ms",
+     "live": "5 ms",
+     "new": "5 ms",
      "needed": "at most 100 ms",
      "passed": true
     }
@@ -98,9 +105,9 @@
    "checks": [
     {
      "name": "F1, average of the products",
-     "live": "0.792",
+     "live": "0.791",
      "new": "0.023",
-     "needed": "at least 0.782",
+     "needed": "at least 0.781",
      "passed": false
     },
     {
@@ -112,9 +119,9 @@
     },
     {
      "name": "F1, checking_savings",
-     "live": "0.760",
+     "live": "0.761",
      "new": "0.000",
-     "needed": "at least 0.730",
+     "needed": "at least 0.731",
      "passed": false
     },
     {
@@ -126,30 +133,30 @@
     },
     {
      "name": "F1, debt_collection",
-     "live": "0.731",
+     "live": "0.729",
      "new": "0.000",
-     "needed": "at least 0.701",
+     "needed": "at least 0.699",
      "passed": false
     },
     {
      "name": "F1, money_transfer",
-     "live": "0.759",
+     "live": "0.758",
      "new": "0.000",
-     "needed": "at least 0.729",
+     "needed": "at least 0.728",
      "passed": false
     },
     {
      "name": "F1, mortgage",
-     "live": "0.928",
+     "live": "0.932",
      "new": "0.000",
-     "needed": "at least 0.898",
+     "needed": "at least 0.902",
      "passed": false
     },
     {
      "name": "F1, personal_loan",
-     "live": "0.706",
+     "live": "0.703",
      "new": "0.000",
-     "needed": "at least 0.676",
+     "needed": "at least 0.673",
      "passed": false
     },
     {
@@ -161,22 +168,29 @@
     },
     {
      "name": "F1, vehicle_loan",
-     "live": "0.825",
+     "live": "0.822",
      "new": "0.000",
-     "needed": "at least 0.795",
+     "needed": "at least 0.792",
      "passed": false
     },
     {
      "name": "Wrong product and no person reads it",
-     "live": "9.8%",
+     "live": "7.5%",
      "new": "0.0%",
-     "needed": "at most 10.8%",
+     "needed": "at most 8.5%",
+     "passed": true
+    },
+    {
+     "name": "Risky and no person reads it",
+     "live": "28 of 93",
+     "new": "0 of 93",
+     "needed": "at most 31",
      "passed": true
     },
     {
      "name": "Slowest 5% of answers",
-     "live": "4 ms",
-     "new": "4 ms",
+     "live": "5 ms",
+     "new": "5 ms",
      "needed": "at most 100 ms",
      "passed": true
     }
@@ -188,23 +202,23 @@
    "checks": [
     {
      "name": "F1, average of the products",
-     "live": "0.792",
-     "new": "0.131",
-     "needed": "at least 0.782",
+     "live": "0.791",
+     "new": "0.127",
+     "needed": "at least 0.781",
      "passed": false
     },
     {
      "name": "F1, card",
      "live": "0.748",
-     "new": "0.031",
+     "new": "0.028",
      "needed": "at least 0.718",
      "passed": false
     },
     {
      "name": "F1, checking_savings",
-     "live": "0.760",
-     "new": "0.316",
-     "needed": "at least 0.730",
+     "live": "0.761",
+     "new": "0.306",
+     "needed": "at least 0.731",
      "passed": false
     },
     {
@@ -216,57 +230,64 @@
     },
     {
      "name": "F1, debt_collection",
-     "live": "0.731",
+     "live": "0.729",
      "new": "0.000",
-     "needed": "at least 0.701",
+     "needed": "at least 0.699",
      "passed": false
     },
     {
      "name": "F1, money_transfer",
-     "live": "0.759",
-     "new": "0.209",
-     "needed": "at least 0.729",
+     "live": "0.758",
+     "new": "0.201",
+     "needed": "at least 0.728",
      "passed": false
     },
     {
      "name": "F1, mortgage",
-     "live": "0.928",
-     "new": "0.222",
-     "needed": "at least 0.898",
+     "live": "0.932",
+     "new": "0.217",
+     "needed": "at least 0.902",
      "passed": false
     },
     {
      "name": "F1, personal_loan",
-     "live": "0.706",
-     "new": "0.002",
-     "needed": "at least 0.676",
+     "live": "0.703",
+     "new": "0.000",
+     "needed": "at least 0.673",
      "passed": false
     },
     {
      "name": "F1, student_loan",
      "live": "0.937",
-     "new": "0.172",
+     "new": "0.168",
      "needed": "at least 0.907",
      "passed": false
     },
     {
      "name": "F1, vehicle_loan",
-     "live": "0.825",
+     "live": "0.822",
      "new": "0.010",
-     "needed": "at least 0.795",
+     "needed": "at least 0.792",
      "passed": false
     },
     {
      "name": "Wrong product and no person reads it",
-     "live": "9.8%",
-     "new": "53.8%",
-     "needed": "at most 10.8%",
+     "live": "7.5%",
+     "new": "45.0%",
+     "needed": "at most 8.5%",
      "passed": false
     },
     {
+     "name": "Risky and no person reads it",
+     "live": "28 of 93",
+     "new": "26 of 93",
+     "needed": "at most 31",
+     "passed": true
+    },
+    {
      "name": "Slowest 5% of answers",
-     "live": "4 ms",
-     "new": "4 ms",
+     "live": "5 ms",
+     "new": "5 ms",
      "needed": "at most 100 ms",
      "passed": true
     }
@@ -278,9 +299,9 @@
    "checks": [
     {
      "name": "F1, average of the products",
-     "live": "0.792",
-     "new": "0.792",
-     "needed": "at least 0.782",
+     "live": "0.791",
+     "new": "0.791",
+     "needed": "at least 0.781",
      "passed": true
     },
     {
@@ -292,9 +313,9 @@
     },
     {
      "name": "F1, checking_savings",
-     "live": "0.760",
-     "new": "0.760",
-     "needed": "at least 0.730",
+     "live": "0.761",
+     "new": "0.761",
+     "needed": "at least 0.731",
      "passed": true
     },
     {
@@ -306,30 +327,30 @@
     },
     {
      "name": "F1, debt_collection",
-     "live": "0.731",
-     "new": "0.731",
-     "needed": "at least 0.701",
+     "live": "0.729",
+     "new": "0.729",
+     "needed": "at least 0.699",
      "passed": true
     },
     {
      "name": "F1, money_transfer",
-     "live": "0.759",
-     "new": "0.759",
-     "needed": "at least 0.729",
+     "live": "0.758",
+     "new": "0.758",
+     "needed": "at least 0.728",
      "passed": true
     },
     {
      "name": "F1, mortgage",
-     "live": "0.928",
-     "new": "0.928",
-     "needed": "at least 0.898",
+     "live": "0.932",
+     "new": "0.932",
+     "needed": "at least 0.902",
      "passed": true
     },
     {
      "name": "F1, personal_loan",
-     "live": "0.706",
-     "new": "0.706",
-     "needed": "at least 0.676",
+     "live": "0.703",
+     "new": "0.703",
+     "needed": "at least 0.673",
      "passed": true
     },
     {
@@ -341,22 +362,29 @@
     },
     {
      "name": "F1, vehicle_loan",
-     "live": "0.825",
-     "new": "0.825",
-     "needed": "at least 0.795",
+     "live": "0.822",
+     "new": "0.822",
+     "needed": "at least 0.792",
      "passed": true
     },
     {
      "name": "Wrong product and no person reads it",
-     "live": "9.8%",
-     "new": "15.5%",
-     "needed": "at most 10.8%",
+     "live": "7.5%",
+     "new": "12.4%",
+     "needed": "at most 8.5%",
+     "passed": false
+    },
+    {
+     "name": "Risky and no person reads it",
+     "live": "28 of 93",
+     "new": "32 of 93",
+     "needed": "at most 31",
      "passed": false
     },
     {
      "name": "Slowest 5% of answers",
-     "live": "4 ms",
-     "new": "4 ms",
+     "live": "5 ms",
+     "new": "5 ms",
      "needed": "at most 100 ms",
      "passed": true
     }

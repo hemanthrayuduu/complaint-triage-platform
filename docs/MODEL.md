@@ -38,7 +38,7 @@ On the even test set, yes. On real traffic, hardly. These are April to December 
 
 On the even test set the newest model is 5 points better than the oldest. On real traffic it is 0.7 points better, which
 could be luck: some products have only about 200 complaints there. What is certain on real traffic is smaller and
-simpler: the newest model names the right product 0.8 points more often (87.1% instead of 86.3%), and 0.6 points fewer
+simpler: the newest model names the right product 0.8 points more often (87.1% instead of 86.3%), and 0.5 points fewer
 complaints get a wrong product that no person reads.
 
 A single month of real traffic has too few complaints of the rare products to show a fall, so the alert that starts
@@ -64,18 +64,19 @@ the complaint. Nothing is routed or blocked on it.
 the even test set the two are equal, 79%. A second correction for the real mix was tried and did not help, so it was
 removed.
 
-**A person reads 35% of real complaints.**
+**A person reads 50% of real complaints.**
 
 | Reason (one complaint can have several) | Real traffic |
 | --- | --- |
-| Fraud | 23% |
+| Fraud | 40% |
 | Legal threat | 9% |
 | Not sure | 6% |
 | Hardship | 3% |
-| Person at risk | 0.2% |
+| Person at risk | 0.3% |
 
-**The rules miss more than half of the risky complaints.** They find 47 of the 105 that an AI labeled as risky. With the
-unsure ones, release 002 sends 55 of them to a person. `docs/GATE.md` says how the labels were made and what is missed.
+**The rules find 69 of the 105 complaints that an AI labeled as risky.** With the unsure ones, release 002 sends 75 of
+them (71%) to a person. Before the rules were widened it was 55, and people read 35% of real complaints. `docs/GATE.md`
+says how the labels were made and how the rules were changed.
 
 ## Choices, and what they were based on
 

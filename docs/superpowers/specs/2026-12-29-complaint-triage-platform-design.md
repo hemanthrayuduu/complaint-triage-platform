@@ -55,7 +55,7 @@ CFPB files -> data build -> train -> release bundle -> gate -> canary 5% -> 25% 
 | --- | --- |
 | Macro F1, large set | More than 1 point lower. `docs/GATE.md` has the measured luck behind the limits |
 | F1 per product, large set | Any product drops more than 3 points |
-| Risky complaints not sent to a person, AI labels | Any increase. Reported with the number of risky complaints, because there are few |
+| Risky complaints not sent to a person, AI labels | More than 3 more (first: any increase). Reported with the number of risky complaints, because there are few |
 | Wrong product and no person reads it, large set | More than 1 point more often. Added because a threshold that is too low does not change F1 |
 | Slowest 5% response time | Over 100 ms |
 
@@ -99,6 +99,9 @@ month. In a simulation that would have rolled back 17% of good releases.
 **Changed on December 31, step 4.** The owner chose to have an AI make all 200 labels. No person has checked them, and every
 page that uses them says so. The labeling page stays for anyone who wants to check them; its answers go to a separate
 file.
+
+**Changed on December 31, step 6.** The owner agreed to wider risk rules, although people then read about half of all
+complaints instead of a third, and to a risky limit of 3 more instead of none. `docs/GATE.md` has the reasons.
 
 **Checkpoint after step 3.** A simple classifier may barely get worse over time. If macro F1 falls by less than about 3 points, the owner sees the curve before the retraining step is built. Limits are not adjusted to create a better story.
 

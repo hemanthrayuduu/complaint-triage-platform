@@ -12,12 +12,12 @@ planted three bugs to test this, on a real cluster in GitHub Actions:
 
 | Release | Result | Stopped after | Complaints it answered |
 | --- | --- | --- | --- |
-| Bug: cuts long complaints short | Rolled back | 50 s | 105 |
-| Bug: slow answers | Rolled back | 50 s | 109 |
-| Bug: one answer in ten fails | Rolled back | 51 s | 109 |
-| A good retrained model | Live | | 1,474 |
+| Bug: cuts long complaints short | Rolled back | 50 s | 110 |
+| Bug: slow answers | Rolled back | 52 s | 112 |
+| Bug: one answer in ten fails | Rolled back | 50 s | 109 |
+| A good retrained model | Live | | 1,519 |
 
-From [this run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/52813022028), at 40 complaints
+From [this run](https://github.com/hemanthrayuduu/complaint-triage-platform/actions/runs/53077569610), at 40 complaints
 a second. [How the canary decides, and what it misses](docs/CANARY.md)
 
 ## A worse model never gets that far
@@ -29,14 +29,14 @@ three bad releases to test it:
 | --- | --- | --- |
 | Trained on shuffled labels | Blocked | F1 0.02 instead of 0.79 |
 | Trained on almost only one product | Blocked | F1 0.13 instead of 0.79 |
-| Sends too few unsure answers to a person | Blocked | Same F1, but 15.5% wrong answers that nobody reads, instead of 9.8% |
+| Sends too few unsure answers to a person | Blocked | Same F1, but 12.4% wrong answers that nobody reads, instead of 7.5% |
 
 The limits come from measured luck: an equally good release is blocked 0.1% of the time.
 [Limits and blind spots](docs/GATE.md)
 
-The newest check asks whether risky complaints reach a person. An AI labeled 200 complaints for it, and no person has
-checked those labels. It found that about half of the risky ones reach nobody. It also showed that its own limit is too
-tight: the good retrained model passes on GitHub and is blocked on my laptop, because of one complaint.
+The gate also checks whether risky complaints reach a person. An AI labeled 200 complaints for this, and no person has
+checked those labels. The check showed that my rules missed about half of the risky ones. With better rules, 71% of them
+reach a person instead of 52%, and people read half of all complaints instead of a third.
 [What it found](docs/GATE.md#what-the-risky-check-found)
 
 Its first run also exposed a real bug: my training stopped too early, so every computer got a different model.
@@ -74,9 +74,8 @@ Dashed lines are not built yet.
 
 ## What is next
 
-1. Rules that miss fewer risky complaints, and a limit for that check that is wider than luck
-2. Retraining that starts by itself when quality drops
-3. A recorded run on Azure Kubernetes Service, set up with Terraform
+1. Retraining that starts by itself when quality drops
+2. A recorded run on Azure Kubernetes Service, set up with Terraform
 
 ## Run it
 
