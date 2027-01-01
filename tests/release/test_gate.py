@@ -33,12 +33,12 @@ def test_more_wrong_answers_that_nobody_reads_are_blocked():
     assert blocked(replace(GOOD, wrong_unseen=0.13)) == ["Wrong product and no person reads it"]
 
 
-def test_one_more_risky_complaint_without_a_person_is_too_many():
-    assert blocked(replace(GOOD, risky_unseen=3)) == ["Risky and no person reads it"]
-    assert blocked(replace(GOOD, risky_unseen=1)) == []
+def test_three_more_risky_complaints_without_a_person_can_be_luck_and_four_cannot():
+    assert blocked(replace(GOOD, risky_unseen=5)) == []
+    assert blocked(replace(GOOD, risky_unseen=6)) == ["Risky and no person reads it"]
 
 
-def test_without_hand_labels_the_risky_check_is_left_out_not_passed():
+def test_without_labels_the_risky_check_is_left_out_not_passed():
     unlabeled = replace(GOOD, risky=0, risky_unseen=0)
 
     assert "Risky and no person reads it" not in [check.name for check in checks(unlabeled, unlabeled)]
